@@ -1,9 +1,8 @@
 "use client";
 
 // Dashboard widgets. Each reads from the store and reuses feature components.
-import { ArrowRight, Compass, FolderKanban, ListChecks, Target, Trophy } from "lucide-react";
+import { ArrowRight, FolderKanban, ListChecks, Target, Trophy } from "lucide-react";
 import Link from "next/link";
-import { EventRow } from "@/components/discover/event-row";
 import { GoalProgress } from "@/components/habits/goal-progress";
 import { GoalLoadState } from "@/components/habits/goal-load-state";
 import { HabitLoadState } from "@/components/habits/habit-load-state";
@@ -13,7 +12,7 @@ import { EmptyState } from "@/components/page-header";
 import { ProjectCard } from "@/components/projects/project-card";
 import { TaskList } from "@/components/tasks/task-list";
 import { Card, CardHeader } from "@/components/ui/card";
-import { isCheckedIn, priorityTasks, projectProgress, upcomingEvents } from "@/lib/selectors";
+import { isCheckedIn, priorityTasks, projectProgress } from "@/lib/selectors";
 import { useAppState } from "@/lib/store/app-store";
 
 function ViewAll({ href, label }: { href: string; label: string }) {
@@ -64,7 +63,6 @@ export function ProjectsCard() {
     </Card>
   );
 }
-
 export function HabitsCard({ limit }: { limit?: number } = {}) {
   const { habits, habitsStatus, today } = useAppState();
   const active = habits.filter((h) => h.isActive);
@@ -106,25 +104,6 @@ export function GoalsCard() {
           <GoalProgress key={g.id} goal={g} />
         ))}
       </div>}
-    </Card>
-  );
-}
-
-export function EventsCard() {
-  const { events, today } = useAppState();
-  const list = upcomingEvents(events, today).slice(0, 4);
-  return (
-    <Card>
-      <CardHeader
-        title="Upcoming local events"
-        icon={<Compass className="h-[18px] w-[18px]" />}
-        action={<ViewAll href="/discover" label="Discover more events" />}
-      />
-      <ul className="divide-y divide-line/70">
-        {list.map((e) => (
-          <EventRow key={e.id} event={e} />
-        ))}
-      </ul>
     </Card>
   );
 }

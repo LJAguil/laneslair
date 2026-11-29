@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Bot, ChartNoAxesCombined, Compass, Film, FolderKanban, Inbox, KeyRound, LayoutDashboard, ListChecks, Target, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, Compass, Film, FolderKanban, Inbox, KeyRound, LayoutDashboard, ListChecks, Target, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -14,14 +14,12 @@ export const navItems: NavItem[] = [
   { href: "/tasks", label: "Tasks", shortLabel: "Tasks", icon: ListChecks },
   { href: "/projects", label: "Projects", shortLabel: "Projects", icon: FolderKanban },
   { href: "/journal", label: "Journal", shortLabel: "Journal", icon: BookOpen },
-  { href: "/overview", label: "Overview", shortLabel: "Overview", icon: BarChart3 },
   { href: "/statistics", label: "Statistics", shortLabel: "Stats", icon: ChartNoAxesCombined },
   { href: "/review", label: "Weekly review", shortLabel: "Review", icon: ListChecks },
   { href: "/habits", label: "Habits & Goals", shortLabel: "Habits", icon: Target },
   { href: "/play", label: "Daily Play", shortLabel: "Play", icon: KeyRound },
   { href: "/discover", label: "Discover", shortLabel: "Discover", icon: Compass },
   { href: "/entertainment", label: "Entertainment", shortLabel: "Library", icon: Film },
-  { href: "/assistant", label: "AI Assistant", shortLabel: "AI", icon: Bot },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {

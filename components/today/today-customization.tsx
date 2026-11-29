@@ -8,7 +8,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { useAppState } from "@/lib/store/app-store";
 import { defaultPreferences, sections, shortcuts, type Section, type Shortcut } from "@/lib/daily-preferences";
 import { useDailyPreferences } from "./daily-preferences-provider";
-const sectionLabels: Record<Section, string> = { capture: "Quick capture", habits: "Habits", reminders: "Next reminders", radar: "On your radar", play: "Daily puzzle", wrap: "Evening wrap-up" };
+const sectionLabels: Record<Section, string> = { capture: "Quick capture", habits: "Habits", reminders: "Next reminders", radar: "On your radar", play: "Daily puzzle", wrap: "Evening wrap-up", progress: "Projects, goals & weekly activity" };
 const shortcutLinks: Record<Shortcut, { label: string; href: string }> = {
   inbox: { label: "Capture", href: "/inbox" }, water: { label: "Log water / an amount", href: "/habits" }, journal: { label: "Journal", href: "/journal" }, casebook: { label: "Casebook", href: "/play/detective" }, tasks: { label: "Tasks", href: "/tasks" }, projects: { label: "Projects", href: "/projects" }, review: { label: "Weekly review", href: "/review" },
 };

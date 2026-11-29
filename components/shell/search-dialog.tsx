@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, FolderKanban, Inbox, ListChecks, Search, Target, type LucideIcon } from "lucide-react";
+import { FolderKanban, Inbox, ListChecks, Search, Target, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,14 +17,14 @@ interface SearchResult {
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Search" description="Find tasks, projects, habits, events, and pages." className="max-w-xl">
+    <Dialog open={open} onClose={onClose} title="Search" description="Find your tasks, captures, projects, habits, goals, and pages." className="max-w-xl">
       <SearchPanel onNavigate={onClose} />
     </Dialog>
   );
 }
 
 function SearchPanel({ onNavigate }: { onNavigate: () => void }) {
-  const { tasks, projects, habits, events, inboxNotes } = useAppState();
+  const { tasks, projects, habits, goals, inboxNotes } = useAppState();
   const [query, setQuery] = useState("");
   const inputId = useId();
 
@@ -39,9 +39,9 @@ function SearchPanel({ onNavigate }: { onNavigate: () => void }) {
       ...tasks.filter((t) => match(t.title)).map((t) => ({ id: t.id, label: t.title, meta: "Task", href: "/tasks", icon: ListChecks })),
       ...projects.filter((p) => match(p.name)).map((p) => ({ id: p.id, label: p.name, meta: "Project", href: "/projects", icon: FolderKanban })),
       ...habits.filter((h) => match(h.name)).map((h) => ({ id: h.id, label: h.name, meta: "Habit", href: "/habits", icon: Target })),
-      ...events.filter((e) => match(e.title) || match(e.venue)).map((e) => ({ id: e.id, label: e.title, meta: "Event", href: "/discover", icon: CalendarDays })),
+      ...goals.filter((g) => match(g.title)).map((g) => ({ id: g.id, label: g.title, meta: "Goal", href: "/habits#goals", icon: Trophy })),
     ].slice(0, 12);
-  }, [query, tasks, projects, habits, events, inboxNotes]);
+  }, [query, tasks, projects, habits, goals, inboxNotes]);
 
   return (
     <div>

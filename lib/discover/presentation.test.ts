@@ -7,7 +7,6 @@ import { catalogEntries, displayWindow, publicationLabel } from "./presentation"
 import { dealFixture, eventFixture, fixtureSources, newsFixture, NOW } from "./catalog.fixtures";
 import { curatedCatalog, catalogCheckedAt } from "./curated";
 import { discoverSources } from "./sources";
-import { sampleEvents } from "@/lib/sample-data/events";
 
 function screen(items = [eventFixture()], initialTab: "event" | "news" | "deal" = "event", now: number | null = NOW) {
   return renderToStaticMarkup(createElement(DiscoverScreen, { items, sources: fixtureSources, now, initialTab }));
@@ -118,7 +117,4 @@ describe("catalog presentation policy", () => {
     expect(curatedCatalog.some(item => item.evidence.url.includes("example.invalid"))).toBe(false);
   });
 
-  it("marks legacy sample titles for all existing consumers", () => {
-    expect(sampleEvents("2026-11-12").every(event => event.title.startsWith("Sample: "))).toBe(true);
-  });
 });

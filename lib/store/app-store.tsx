@@ -4,10 +4,8 @@
 // Every mutation goes through `actions`, so components never talk to the
 // database directly.
 //
-// Tasks, projects, habits, goals, Inbox, daily focus, and Journal (after migration 004) persist in Supabase. Everything else
-// (events, schedule, chats) is still
-// local sample data that resets on a full page reload.
-// The bell derives real task attention items; legacy notification state is empty.
+// Tasks, projects, habits, goals, Inbox, daily focus, and Journal persist in
+// Supabase. The bell derives real task attention items. No demo records are seeded.
 
 import { createContext, useContext, useEffect, useMemo, useReducer, useSyncExternalStore, type ReactNode } from "react";
 import { createHabitActions, initialHabitState, reduceHabits, type HabitAction, type HabitSlice } from "./habit-state";
@@ -17,22 +15,14 @@ import { createJournalActions, initialJournalState, reduceJournal, type JournalA
 import * as taskData from "@/lib/data/tasks";
 import { toISODate, timestampToLocalDateTime } from "@/lib/dates";
 import { subscribeTaskClock, taskClockSnapshot } from "@/lib/browser/task-clock";
-import { sampleEvents } from "@/lib/sample-data/events";
 import { createGoalActions, initialGoalState, reduceGoals, type GoalAction, type GoalSlice } from "./goal-state";
-import { sampleConversations, sampleProfile, sampleSchedule } from "@/lib/sample-data/misc";
 import * as projectData from "@/lib/data/projects";
 import { undoAction, type UndoAction } from "@/lib/undo";
 import type {
-  AppNotification,
-  ChatMessage,
-  Conversation,
   ISODate,
-  LocalEvent,
   NewTaskInput,
   Project,
-  ScheduleItem,
   Task,
-  UserProfile,
 } from "@/lib/types";
 
 export type LoadStatus = "loading" | "ready" | "error";
@@ -60,11 +50,6 @@ export interface AppState extends InboxSlice, HabitSlice, JournalSlice, GoalSlic
   projectsStatus: LoadStatus;
   projectsError: string | null;
   pendingProjectIds: string[];
-  events: LocalEvent[];
-  schedule: ScheduleItem[];
-  notifications: AppNotification[];
-  conversations: Conversation[];
-  profile: UserProfile;
 }
 
 function createInitialState(today: ISODate): AppState {
@@ -84,11 +69,6 @@ function createInitialState(today: ISODate): AppState {
     projectsStatus: "loading",
     projectsError: null,
     pendingProjectIds: [],
-    events: sampleEvents(today),
-    schedule: sampleSchedule(today),
-    notifications: [],
-    conversations: sampleConversations,
-    profile: sampleProfile,
   };
 }
 
@@ -106,13 +86,7 @@ type Action = InboxAction | HabitAction | JournalAction | GoalAction
   | { type: "task/remove"; id: string }
   | { type: "task/pending"; id: string; pending: boolean }
   | { type: "notice/show"; notice: Notice }
-  | { type: "notice/dismiss"; id: number }
-  | { type: "event/toggleSaved"; id: string }
-  | { type: "notification/read"; id: string }
-  | { type: "notification/readAll" }
-  | { type: "chat/new"; conversation: Conversation }
-  | { type: "chat/add"; conversationId: string; message: ChatMessage }
-  | { type: "profile/update"; profile: Partial<UserProfile> };
+  | { type: "notice/dismiss"; id: number };
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -162,29 +136,6 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, notice: action.notice };
     case "notice/dismiss":
       return state.notice?.id === action.id ? { ...state, notice: null } : state;
-    case "event/toggleSaved":
-      return {
-        ...state,
-        events: state.events.map((e) => (e.id === action.id ? { ...e, saved: !e.saved } : e)),
-      };
-    case "notification/read":
-      return {
-        ...state,
-        notifications: state.notifications.map((n) => (n.id === action.id ? { ...n, read: true } : n)),
-      };
-    case "notification/readAll":
-      return { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) };
-    case "chat/new":
-      return { ...state, conversations: [action.conversation, ...state.conversations] };
-    case "chat/add":
-      return {
-        ...state,
-        conversations: state.conversations.map((c) =>
-          c.id === action.conversationId ? { ...c, messages: [...c.messages, action.message] } : c,
-        ),
-      };
-    case "profile/update":
-      return { ...state, profile: { ...state.profile, ...action.profile } };
   }
 }
 
@@ -364,27 +315,6 @@ export function createActions(dispatch: React.Dispatch<Action>) {
     notify,
     dismissNotice(id: number) {
       dispatch({ type: "notice/dismiss", id });
-    },
-    toggleEventSaved(id: string) {
-      dispatch({ type: "event/toggleSaved", id });
-    },
-    markNotificationRead(id: string) {
-      dispatch({ type: "notification/read", id });
-    },
-    markAllNotificationsRead() {
-      dispatch({ type: "notification/readAll" });
-    },
-    /** Creates an empty conversation and returns its id. */
-    newConversation(title = "New chat"): string {
-      const id = crypto.randomUUID();
-      dispatch({ type: "chat/new", conversation: { id, title, messages: [] } });
-      return id;
-    },
-    addChatMessage(conversationId: string, role: ChatMessage["role"], content: string) {
-      dispatch({ type: "chat/add", conversationId, message: { id: crypto.randomUUID(), role, content } });
-    },
-    updateProfile(profile: Partial<UserProfile>) {
-      dispatch({ type: "profile/update", profile });
     },
   };
 }

@@ -1,18 +1,20 @@
 "use client";
 
-import { ArrowRight, BookOpen, CheckCircle2, Inbox, SearchCheck, ListChecks, Target } from "lucide-react";
+import { ArrowRight, CheckCircle2, Inbox, ListChecks, Target } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { useShell } from "@/components/shell/shell-context";
 import { CaptureForm } from "@/components/inbox/capture-form";
-import { HabitsCard } from "@/components/dashboard/dashboard-cards";
+import { GoalsCard, HabitsCard, ProjectsCard } from "@/components/dashboard/dashboard-cards";
+import { OverviewStats } from "@/components/dashboard/overview-stats";
+import { WeeklyActivityCard } from "@/components/dashboard/weekly-activity-card";
 import { TaskList } from "@/components/tasks/task-list";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { TaskDataError } from "@/lib/data/tasks";
 import { formatLongDate } from "@/lib/dates";
-import { isCheckedIn, isOpen, isOverdue, sortTasks } from "@/lib/selectors";
+import { isCheckedIn, isOpen, sortTasks } from "@/lib/selectors";
 import { useAppActions, useAppState } from "@/lib/store/app-store";
 import { relevantTasks } from "@/lib/today";
 import { UpcomingReminders } from "./upcoming-reminders";
@@ -25,12 +27,10 @@ import { useDailyPreferences } from "./daily-preferences-provider";
 
 export function TodayView() {
   const { value: preferences } = useDailyPreferences();
-  const { today, now, tasks, tasksStatus, habits, habitsStatus, inboxNotes, inboxStatus, focus,journalSources,journalIndexStatus } = useAppState();
+  const { today, now, tasks, habits, habitsStatus, inboxNotes, inboxStatus, focus,journalSources,journalIndexStatus } = useAppState();
   const { openNewTask } = useShell();
   const focusId = focus?.date === today ? focus.taskId : undefined;
   const upcoming = relevantTasks(tasks, today, focusId ?? undefined, now);
-  const dueToday=tasks.filter(task=>isOpen(task)&&task.dueDate===today).length;
-  const overdue=tasks.filter(task=>isOverdue(task,today,now)).length;
   const activeHabits=habits.filter(habit=>habit.isActive);
   const completedHabits=activeHabits.filter(habit=>isCheckedIn(habit,today)).length;
   const captures=inboxNotes.filter(note=>captureIsUnsorted(note,journalSources)).length;
@@ -39,16 +39,14 @@ export function TodayView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-sm text-subtle"><time dateTime={today}>{formatLongDate(today)}</time></p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Today in the Lair</h1>
-          <p className="mt-2 text-sm text-muted">Capture a thought. Choose one thing. Make a little progress.</p></div>
+          <p className="mt-2 text-sm text-muted">Your day and the bigger picture, together.</p></div>
         <Button onClick={openNewTask}>New task</Button>
       </div>
+      <OverviewStats />
       <nav aria-label="Your day at a glance" className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted">
-        <Link href="/tasks" className="rounded hover:text-fg hover:underline">{tasksStatus==="ready"?`${dueToday} due today${overdue?` · ${overdue} overdue`:""}`:"Your tasks"}</Link>
-        <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus==="ready"?`${completedHabits}/${activeHabits.length} habit targets reached`:"Your habits"}</Link>
+        <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus === "ready" ? activeHabits.length ? `${completedHabits}/${activeHabits.length} habit targets reached` : "Start a habit" : "Your habits"}</Link>
         <Link href="/inbox" className="rounded hover:text-fg hover:underline">{inboxStatus==="ready"&&journalIndexStatus==="ready"?`${captures} ${captures===1?"thought":"thoughts"} to sort`:"Your Inbox"}</Link>
-        <Link href="/journal" className="inline-flex items-center gap-1.5 rounded text-accent-strong hover:underline"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" />Journal</Link>
-        <Link href="/play/detective" className="inline-flex items-center gap-1.5 rounded text-accent-strong hover:underline"><SearchCheck className="h-3.5 w-3.5" aria-hidden="true" />Today’s case</Link>
-        <Link href="/play/echoes" className="rounded text-accent-strong hover:underline">Echoes</Link>
+        <a href="#progress" className="rounded text-accent-strong hover:underline">Your progress</a>
       </nav>
       <TodayShortcuts />
       {!preferences.hidden.includes("capture") && <Card>
@@ -74,10 +72,20 @@ export function TodayView() {
       {!preferences.hidden.includes("play") && <PuzzleCard />}
       </div>
       </div>
+      <section id="progress" aria-labelledby="progress-heading" className="scroll-mt-24 space-y-4 border-t border-line pt-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><h2 id="progress-heading" className="text-lg font-semibold">Your progress</h2><p className="mt-1 text-sm text-muted">Your saved projects, personal goals, and the last seven days.</p></div>
+          <Link href="/statistics" className="inline-flex min-h-11 items-center text-sm text-accent-strong hover:underline">More statistics</Link>
+        </div>
+        {!preferences.hidden.includes("progress") ? <>
+          <div className="grid items-start gap-5 lg:grid-cols-2"><ProjectsCard /><GoalsCard /></div>
+          <WeeklyActivityCard />
+        </> : <p className="text-sm text-muted">Progress cards are hidden. Show them again in Customize Today below.</p>}
+      </section>
       <TodayCustomization />
       <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted">
         <Link href="/projects" className="hover:text-fg hover:underline">Your projects</Link>
-        <Link href="/overview" className="hover:text-fg hover:underline">Activity & overview</Link>
+        <Link href="/review" className="hover:text-fg hover:underline">Weekly review</Link>
         <Link href="/habits" className="hover:text-fg hover:underline">Habits & goals</Link>
       </div>
     </div>

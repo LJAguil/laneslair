@@ -1,11 +1,10 @@
 // Pure business logic. No React, no UI — easy to unit test and reuse
-// whether data comes from sample files or a database.
+// using saved account records.
 import { daysBetween, lastNDays } from "./dates";
 import type {
   Goal,
   Habit,
   ISODate,
-  LocalEvent,
   Priority,
   Project,
   Task,
@@ -104,10 +103,4 @@ export function weeklyActivity(tasks: Task[], habits: Habit[], today: ISODate): 
     tasksCompleted: tasks.filter((t) => isDone(t) && t.completedAt?.startsWith(date)).length,
     habitCheckIns: habits.filter((h) => h.checkIns.includes(date)).length,
   }));
-}
-
-export function upcomingEvents(events: LocalEvent[], today: ISODate): LocalEvent[] {
-  return events
-    .filter((e) => daysBetween(today, e.startsAt.slice(0, 10)) >= 0)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

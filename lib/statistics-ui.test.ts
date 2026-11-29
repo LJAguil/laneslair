@@ -25,10 +25,10 @@ describe("Statistics presentation (rendered markup, not live browser)",()=>{
     const html=render({...empty,habits:{status:"ready",data:{habits:[{id:"a",name:"Cups",unit:"cups",trackingType:"quantity",isActive:true},{id:"b",name:"Metric water",unit:"mL",trackingType:"quantity",isActive:true}],logs:[{habitId:"a",date:"2026-11-08",amount:4,target:8},{habitId:"b",date:"2026-11-08",amount:500,target:1000}]}}},"b");
     expect(html).toContain("500 mL");expect(html).not.toContain("504 mL");expect(html).not.toContain("504 cups");
   });
-  it("labels metric limits and separates local games and sample features from account statistics",()=>{
-    const html=render(empty);expect(html).toContain("not an adherence rate");expect(html).toContain("Excludes reopened/cancelled tasks");expect(html).toContain("device-local games are excluded");expect(html).toContain("Dates follow this device");expect(html).toContain('href="/overview"');
+  it("labels metric limits and separates local games from account statistics",()=>{
+    const html=render(empty);expect(html).toContain("not an adherence rate");expect(html).toContain("Excludes reopened/cancelled tasks");expect(html).toContain("device-local games are excluded");expect(html).toContain("Dates follow this device");expect(html).toContain('href="/#progress"');
   });
-  it("preserves Overview and primary phone navigation with one separate Statistics destination",()=>{
-    expect(navItems.filter(item=>item.href==="/statistics")).toHaveLength(1);expect(navItems.find(item=>item.href==="/overview")?.label).toBe("Overview");expect(navItems.slice(0,4).map(item=>item.href)).toEqual(["/","/inbox","/tasks","/projects"]);
+  it("keeps one Today home, primary phone navigation, and a separate Statistics destination",()=>{
+    expect(navItems.filter(item=>item.href==="/statistics")).toHaveLength(1);expect(navItems.find(item=>item.href==="/overview")).toBeUndefined();expect(navItems.slice(0,4).map(item=>item.href)).toEqual(["/","/inbox","/tasks","/projects"]);
   });
 });

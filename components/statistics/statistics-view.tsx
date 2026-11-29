@@ -79,9 +79,9 @@ export function StatisticsReport({range,snapshot,loadedAt,refresh,quantityId,onQ
     </Card>
     <details className="rounded-xl border border-line bg-panel p-4 text-sm text-muted"><summary className="cursor-pointer font-medium">What these statistics can—and can’t—tell you</summary><div className="mt-3 space-y-3">
       <p>These are the surviving records currently in your account, not a full activity ledger. Deletions and reopened tasks can change an older period’s counts. Archive labels reflect current state, not past pause dates. Weekly habits have weekly goals; this page counts their saved daily records, not missed weekdays.</p>
-      <p>Journal content and task notes are not loaded for Statistics. Goals, events, AI/sample activity, and device-local games are excluded. Rune Lock progress is still per device and isn’t mixed into account-wide counts.</p>
+      <p>Journal content and task notes are not loaded for Statistics. Goals, Discover content, and device-local games are excluded. Rune Lock progress is still per device and isn’t mixed into account-wide counts.</p>
       <p>Saved habit targets are used for recorded dates. No target is invented for an unlogged day, and no quantities with different units are added together. Refresh for a new snapshot; these tables aren’t a live event stream.</p>
-      <Link href="/overview" className="inline-block text-accent-strong hover:underline">Open Overview</Link>
+      <Link href="/#progress" className="inline-block text-accent-strong hover:underline">Back to Today’s progress</Link>
     </div></details>
   </>;
 }

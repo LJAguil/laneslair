@@ -31,11 +31,11 @@ export function OverviewStats() {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, iconClass }) => (
           <div key={label} className="flex items-center gap-3 rounded-2xl border border-line bg-panel p-4">
-            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", iconClass)} aria-hidden="true">
+            <span className={cn("hidden h-10 w-10 shrink-0 place-items-center rounded-xl sm:grid", iconClass)} aria-hidden="true">
               <Icon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <dt className="truncate text-xs text-subtle">{label}</dt>
+              <dt className="text-sm text-subtle">{label}</dt>
               <dd className="text-xl font-semibold tabular-nums">
                 {value ?? (
                   <>

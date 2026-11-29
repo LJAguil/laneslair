@@ -13,7 +13,7 @@ vi.mock("@/components/reminders/use-reminder-draft", () => ({ useReminderDraft: 
 vi.mock("@/components/reminders/reminder-fields", () => ({ ReminderFields: () => null }));
 vi.mock("@/lib/data/export", () => ({ fetchExport: fake.download }));
 vi.mock("@/components/inbox/capture-form", () => ({ CaptureForm: () => createElement("p", null, "Existing capture form") }));
-vi.mock("@/components/dashboard/dashboard-cards", () => ({ HabitsCard: () => createElement("p", null, "Existing habit card") }));
+vi.mock("@/components/dashboard/dashboard-cards", () => ({ HabitsCard: () => createElement("p", null, "Existing habit card"), ProjectsCard: () => createElement("p", null, "Existing projects"), GoalsCard: () => createElement("p", null, "Existing goals") }));
 vi.mock("@/components/today/upcoming-reminders", () => ({ UpcomingReminders: () => createElement("p", null, "Existing reminders") }));
 vi.mock("@/components/play/featured-puzzle-card", () => ({ FeaturedPuzzleCard: () => createElement("p", null, "Existing puzzle") }));
 import { TodayView } from "@/components/today/today-view";

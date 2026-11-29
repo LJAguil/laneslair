@@ -1,6 +1,6 @@
 import { weekStart } from "./habits";
 import { addDays } from "./dates";
-export const sections = ["capture", "habits", "reminders", "radar", "play", "wrap"] as const;
+export const sections = ["capture", "habits", "reminders", "radar", "play", "wrap", "progress"] as const;
 export const shortcuts = ["inbox", "water", "journal", "casebook", "tasks", "projects", "review"] as const;
 export type Section = typeof sections[number];
 export type Shortcut = typeof shortcuts[number];

@@ -1,6 +1,5 @@
 // Domain types for Lane's Lair.
-// These mirror the shape future database tables (e.g. Supabase) are expected to have,
-// so UI components can stay the same when sample data is swapped for real queries.
+// UI models for the persisted account records used throughout the app.
 
 /** ISO date string, e.g. "2026-10-14". */
 export type ISODate = string;
@@ -80,59 +79,6 @@ export interface Goal {
   target: number;
   targetDate?: ISODate;
   color: AccentColor;
-}
-
-export type EventCategory = "music" | "food" | "tech" | "outdoors" | "arts" | "community";
-
-export interface LocalEvent {
-  id: string;
-  title: string;
-  category: EventCategory;
-  startsAt: ISODateTime;
-  venue: string;
-  neighborhood: string;
-  price: string;
-  description: string;
-  saved: boolean;
-}
-
-export interface ScheduleItem {
-  id: string;
-  title: string;
-  startsAt: ISODateTime;
-  endsAt: ISODateTime;
-  location?: string;
-  kind: "meeting" | "class" | "personal" | "event";
-}
-
-export type NotificationKind = "reminder" | "habit" | "event" | "project" | "system";
-
-export interface AppNotification {
-  id: string;
-  kind: NotificationKind;
-  title: string;
-  body: string;
-  createdAt: ISODateTime;
-  read: boolean;
-  href?: string;
-}
-
-export interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-}
-
-export interface Conversation {
-  id: string;
-  title: string;
-  messages: ChatMessage[];
-}
-
-export interface UserProfile {
-  name: string;
-  email: string;
-  timeZone: string;
 }
 
 /** Input used when creating a task from a form. */

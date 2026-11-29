@@ -32,16 +32,16 @@ export function WeeklyActivityCard() {
     <Card>
       <CardHeader
         title="Weekly activity"
-        description="Last 7 days"
+        description="Last 7 days · saved task completions and habit targets reached"
         icon={<Activity className="h-[18px] w-[18px]" />}
         action={
-          <button
+          totals.tasks + totals.habits > 0 ? <button
             type="button"
             onClick={() => setView((v) => (v === "chart" ? "table" : "chart"))}
             className="rounded text-xs font-medium text-accent-strong hover:underline"
           >
             {view === "chart" ? "Show table" : "Show chart"}
-          </button>
+          </button> : undefined
         }
       />
 
@@ -49,8 +49,7 @@ export function WeeklyActivityCard() {
         <Total label="Tasks completed" value={totals.tasks} color={SERIES[0].color} />
         <Total label="Habit check-ins" value={totals.habits} color={SERIES[1].color} />
       </div>
-
-      {view === "chart" ? (
+      {totals.tasks + totals.habits === 0 ? <p className="py-4 text-sm text-muted">No completed tasks or habit targets reached in the last seven days. Your saved progress will appear here.</p> : view === "chart" ? (
         <div className="relative" style={{ height: CHART_HEIGHT + 24 }}>
           {/* Recessive baseline */}
           <div className="absolute inset-x-0 border-t border-line" style={{ top: CHART_HEIGHT }} aria-hidden="true" />
@@ -82,6 +81,7 @@ export function WeeklyActivityCard() {
           </tbody>
         </table>
       )}
+      <p className="mt-4 text-sm text-subtle">Based on records still in your account. Deleted or reopened tasks can change past totals; days without habit logs don’t mean missed habits.</p>
     </Card>
   );
 }

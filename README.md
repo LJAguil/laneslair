@@ -12,18 +12,18 @@ A personal command center for tasks, projects, habits, goals, events, and an AI 
 | Journal | Timestamped editable additions (migration 008 applied) and phone typing improvements; [guide](docs/PHONE_TYPING_AND_JOURNAL_ADDITIONS.md). Published: one private entry per date, safe Inbox appends and edit-conflict recovery; owner reports migration 004 applied ([setup](docs/JOURNAL_SETUP.md)) |
 | Habit calendar | Published read-only month view of actual saved habit logs/targets, archived filtering and date details; no new SQL ([guide](docs/HABIT_CALENDAR.md)) |
 | Statistics | Published 7/30/90-day journal/habit/quantity/current-task metrics from owned metadata; explicitly limited history and accessible tables ([guide](docs/STATISTICS.md)) |
-| Today | Quick capture, persisted daily focus, and a short task radar (new migration required for focus) |
+| Today | Unified daily home: saved task totals, capture, focus, planning, habits, reminders, projects, goals and weekly activity; old Overview links redirect here ([guide](docs/HOME.md)) |
 | Projects | Supabase creation/editing, Active/Paused/Completed/Archived statuses, task links and progress |
 | Habits | Persistent check-ins, water/quantity targets, optional daily or weekly streaks, archive/restore (habits migration required) |
-| Goals | Personal goals saved to your account: targets, progress, optional dates, pause/archive, completion/reopening and deletion; active goals appear on Overview ([guide](docs/GOALS.md)) |
+| Goals | Personal goals saved to your account: targets, progress, optional dates, pause/archive, completion/reopening and deletion; active goals appear on Today ([guide](docs/GOALS.md)) |
 | Themes | Classic Lair, Grand Voyage, and Shire Night; saved per browser |
 | Today / Daily Play | Published hub, Rune Lock and optional account sync in `1e7befe`; owner reports 005 applied ([sync setup](docs/DAILY_PLAY_SYNC.md)) |
 | Daily chess | Published selectable difficulty, bundled tactics, accessible board and optional sync in `1e7befe`; owner reports 006 applied ([guide](docs/DAILY_CHESS.md)) |
 | Echoes | Original imagery game: 18 scenes / three daily rounds, hints, optional streaks and account sync; owner reports migration 007 applied ([guide](docs/ECHOES.md)) |
-| Events, schedule, notifications | Sample data; changes reset on full refresh |
+| Discover / notifications | Discover uses the reviewed source catalog; task attention and reminders use saved records. Invented schedules and event listings have been removed |
 | Push reminders | Owner verified manual and scheduled iPhone delivery; local UI update adds reminders in task/habit forms and per-item bell actions |
-| AI assistant | Simulated replies; no model connection |
-| Profile/settings | Prototype state held in memory |
+| AI assistant | Not connected; demo chat removed and no generated replies. Legacy link explains availability |
+| Account/settings | Shows the signed-in account email and actual device time zone; placeholder profile and fake save controls removed |
 
 ## Local setup
 

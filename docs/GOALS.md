@@ -1,6 +1,6 @@
 # Personal goals
 
-The Goals section on **Habits & Goals** now uses the signed-in account's existing `public.goals` table. Overview shows up to four active goals from the same store. No samples are seeded, no new dependencies or database migration are needed, with publication authorized by the owner.
+The Goals section on **Habits & Goals** uses the signed-in account's existing `public.goals` table. Today’s **Your progress** section shows up to four active goals from the same store. No samples are seeded and no new dependencies or database migration are needed. The unified Today change is described in [Home](HOME.md).
 
 ## Using goals
 
