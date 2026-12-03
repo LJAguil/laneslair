@@ -40,6 +40,15 @@ export function withHabitDay(habit: Habit, date: ISODate, day: HabitDay): Habit 
   return { ...habit, days, checkIns: Object.keys(days).filter((d) => days[d].amount >= days[d].target).sort() };
 }
 export function habitStartDate(habit: Habit): ISODate { return toISODate(new Date(habit.createdAt)); }
+/** Client date bounds; the owned progress RPC remains authoritative. */
+export function habitTrackingDateError(habit: Habit, date: ISODate, today: ISODate): string | null {
+  const parsed = new Date(date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== date) return "Choose a valid date.";
+  if (date > today) return "Choose today or an earlier date.";
+  if (date < habitStartDate(habit)) return "Choose a date on or after this habit was created.";
+  if (!habit.isActive) return "Restore this habit before recording progress.";
+  return null;
+}
 export function amountLabel(amount: number, unit: string): string {
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(amount)} ${amount === 1 && unit === "glasses" ? "glass" : unit}`;
 }

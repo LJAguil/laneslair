@@ -34,7 +34,7 @@ export function HabitsView() {
   return <>
     <PageHeader title="Habits & Goals" description="Build routines that feel like yours. Keep the streaks you find motivating."
       actions={<Button variant="primary" disabled={habitsStatus !== "ready"} onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" />New habit</Button>} />
-    <div className="mb-4"><FilterChips label="Habit view" options={[{value:"list",label:"Habits"},{value:"calendar",label:"Calendar"}]} value={view} onChange={setView} /></div>
+    <div className="mb-4 space-y-2"><FilterChips label="Habit view" options={[{value:"list",label:"Habits"},{value:"calendar",label:"Calendar"}]} value={view} onChange={setView} /><p className="text-sm text-muted">Missed logging a day? Choose its date under a habit, or open Calendar and select the day.</p></div>
     {view==="list"&&<HabitLoadState />}
     {habitsStatus === "ready" && <>
       <div className="mb-5 grid gap-3 sm:grid-cols-2">

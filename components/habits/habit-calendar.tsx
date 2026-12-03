@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ProgressBar } from "@/components/ui/progress";
 import { formatLongDate, parseISODate } from "@/lib/dates";
-import { amountLabel } from "@/lib/habits";
+import { amountLabel, habitTrackingDateError } from "@/lib/habits";
+import { HabitRow } from "./habit-row";
 import { calendarDays, calendarHabits, calendarKeyDate, historyLabels, monthStart, recordedWeek, shiftCalendarMonth, summarizeDay, validCalendarDate, type HistoryState } from "@/lib/habit-calendar";
 import { useAppActions, useAppState } from "@/lib/store/app-store";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function HabitCalendar(){
   function choose(date:string,focus=false){if(!validCalendarDate(date))return;focusAfterMove.current=focus;setSelected(date);setMonth(monthStart(date));}
   const monthLabel=new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric"}).format(parseISODate(month));
   return <section className="mb-5 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label="Habit history calendar">
-    <CardHeader title="Habit history" description="A record of what you logged. Read-only; blank dates aren’t failures." icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />} />
+    <CardHeader title="Habit history" description="Choose a day to record a missed check-in or correct progress; blank dates aren’t failures." icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />} />
     <fieldset disabled={!ready} className="mb-4 grid items-end gap-3 sm:grid-cols-2">
       <Field label="Habit" htmlFor={`${id}-habit`}><Select id={`${id}-habit`} value={effectiveId} onChange={event=>setHabit(event.target.value)}><option value="all">All included habits</option>{options.map(habit=><option key={habit.id} value={habit.id}>{habit.name}{habit.isActive?"":" (archived)"}</option>)}</Select></Field>
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted"><input className="h-5 w-5 accent-[var(--color-accent)]" type="checkbox" checked={includeArchived} onChange={event=>{setArchived(event.target.checked);if(!event.target.checked&&habits.some(habit=>habit.id===habitId&&!habit.isActive))setHabit("all");}} />Include archived habits</label>
@@ -61,16 +62,17 @@ export function HabitCalendar(){
           <h3 id={`${id}-selected`} aria-live="polite" className="text-sm font-semibold"><time dateTime={selected}>{formatLongDate(selected)}</time></h3>
           <p className="mt-1 text-xs text-subtle">{details.recorded} {details.recorded===1?"habit":"habits"} with a saved log · {details.complete} targets reached</p>
           <ul className="mt-4 divide-y divide-line">{details.rows.map(row=>{
-            const Icon=icons[row.state];return <li key={row.habit.id} className="space-y-2 py-4 first:pt-0">
-              <p className="break-words text-sm font-medium">{row.habit.name}{!row.habit.isActive&&<span className="ml-2 text-xs font-normal text-subtle">Archived now</span>}</p>
+            const Icon=icons[row.state],dateError=habitTrackingDateError(row.habit,selected,today);return <li key={row.habit.id} className="space-y-2 py-4 first:pt-0">
+              {dateError ? <p className="break-words text-sm font-medium">{row.habit.name}{!row.habit.isActive&&<span className="ml-2 text-xs font-normal text-subtle">Archived now</span>}</p> : <ul aria-label={`Record ${row.habit.name} for ${selected}`}><HabitRow key={`${row.habit.id}/${selected}`} habit={row.habit} trackingDate={selected} /></ul>}
+              {dateError && <p className="text-sm text-muted">{dateError}</p>}
               <p className={cn("flex items-center gap-1.5 text-xs",colors[row.state])}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{row.habit.frequency!=="daily"?"Daily record · ":""}{historyLabels[row.state]}</p>
-              {row.log&&<><p className="text-sm text-muted">{amountLabel(row.log.amount,row.habit.unit)} / {amountLabel(row.log.target,row.habit.unit)} <span className="text-xs">saved target</span></p><ProgressBar value={row.log.amount/row.log.target*100} label={`${row.habit.name} recorded progress on ${selected}`} /></>}
+              {row.log&&(dateError ? <><p className="text-sm text-muted">{amountLabel(row.log.amount,row.habit.unit)} / {amountLabel(row.log.target,row.habit.unit)} <span className="text-xs">saved target</span></p><ProgressBar value={row.log.amount/row.log.target*100} label={`${row.habit.name} recorded progress on ${selected}`} /></> : <p className="text-xs text-subtle">This entry keeps its saved target.</p>)}
               {row.log&&row.future&&<p className="text-xs text-warning">A future-dated record is present; it is shown without changing it.</p>}
               {row.log&&row.beforeCreation&&<p className="text-xs text-subtle">This record predates the displayed creation day and is retained as recorded.</p>}
               {row.habit.frequency!=="daily"&&<p className="text-xs text-muted">Current weekly goal: {row.habit.targetPerWeek} successful days. {recordedWeek(row.habit,selected)} successful days recorded in this Monday–Sunday week. A blank day is not a missed daily obligation.</p>}
             </li>;
           })}</ul>
-          <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-subtle">No-log dates have no recorded amount or historical target to display. Current active/archived status does not tell us exactly when a habit was paused in the past.</p>
+          <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-subtle">Dates without a log have no saved historical target. New entries use the current target; existing logs keep their saved target. Current active/archived status does not tell us exactly when a habit was paused in the past.</p>
         </section>
       </div>
     </>)}

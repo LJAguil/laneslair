@@ -1,6 +1,16 @@
-# Read-only habit calendar
+# Habit calendar and missed check-ins
 
-## Scope and setup
+## Recording a previous day — 2026-12-03
+
+On **Habits & Goals → Habits**, use **Log for** under a habit to choose a date from its creation day through today. There is no seven-day limit. Check in (or undo a check-in) for that date, or add/subtract the amount for a quantity habit. **Back to today** restores today's controls. A dated notice stays visible while recording an earlier day.
+
+Alternatively, open **Calendar**, select the day, and use the selected-day controls next to each eligible active habit. Simply navigating or choosing a date never writes a record. Future days, days before creation, and archived habits remain view-only; restore an archived habit from the Habits list before logging.
+
+Existing dates keep their saved targets. A date without a log uses the habit's current target for its first entry; the UI explains that this is not a recovered historical target. Saving updates the shared habit state, calendar, streak and weekly counts. The existing owned progress RPC, operation IDs, pending controls, failure messages and retry behavior are reused. No database migration or new dependency is required. Statistics uses its own snapshot and can be refreshed to include the new record.
+
+The dated feature above supersedes the original read-only scope and return-to-list instruction below. Local regression coverage includes date bounds, older quantity/check-in controls, calendar controls, duplicate-safe retries and a disposable PostgreSQL test of check-in/undo and saved targets on a date fourteen days earlier. All **862 tests across 102 suites** and the normal production build, including TypeScript, passed. No personal records were read or changed. The owner authorized commit and deployment on 2026-12-03; authenticated and physical-phone interaction checks remain.
+
+## Original calendar milestone (historical)
 
 Milestone 2 is published in checkpoint bee9e66; Vercel confirmed the deployment completed. It uses the existing owned `habits` and paginated `habit_logs` data loaded into the React store. No new SQL, packages, environment variables, sample records, reminders or database writes are introduced. The owner reports Journal migration 004 applied successfully; the owner approved publishing the Journal and calendar UI changes; phone verification remains pending.
 

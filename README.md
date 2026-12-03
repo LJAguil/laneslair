@@ -10,7 +10,7 @@ A personal command center for tasks, projects, habits, goals, events, and an AI 
 | Tasks | Persistent creation, editing, completion/reopening, deletion, filters, and save errors |
 | Inbox | Text capture, editing, archive/restore, and atomic task conversion (new migration required) |
 | Journal | Timestamped editable additions (migration 008 applied) and phone typing improvements; [guide](docs/PHONE_TYPING_AND_JOURNAL_ADDITIONS.md). Published: one private entry per date, safe Inbox appends and edit-conflict recovery; owner reports migration 004 applied ([setup](docs/JOURNAL_SETUP.md)) |
-| Habit calendar | Published read-only month view of actual saved habit logs/targets, archived filtering and date details; no new SQL ([guide](docs/HABIT_CALENDAR.md)) |
+| Habit calendar | Month view of saved habit logs/targets with date-specific check-ins and quantity corrections, archived filtering and date details; no new SQL ([guide](docs/HABIT_CALENDAR.md)) |
 | Statistics | Published 7/30/90-day journal/habit/quantity/current-task metrics from owned metadata; explicitly limited history and accessible tables ([guide](docs/STATISTICS.md)) |
 | Today | Unified daily home: saved task totals, capture, focus, planning, habits, reminders, projects, goals and weekly activity; old Overview links redirect here ([guide](docs/HOME.md)) |
 | Projects | Supabase creation/editing, Active/Paused/Completed/Archived statuses, task links and progress |

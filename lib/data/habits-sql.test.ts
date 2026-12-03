@@ -44,6 +44,18 @@ async function record(habitId:string,value:number,operation=randomUUID(),mode="a
 }
 
 describe("persistent habits SQL", () => {
+  it("persists and corrects older check-ins without affecting today or replacing saved targets",async()=>{
+    const past=(await db.query<{day:string}>("select (current_date-14)::text as day")).rows[0].day;
+    const check=await create(false),op=randomUUID();
+    expect(await record(check,1,op,"set",past)).toMatchObject({completed_on:past,amount:1,target:1});
+    expect((await record(check,1,op,"set",past)).amount).toBe(1);
+    expect((await db.query("select * from public.habit_logs where completed_on=$1",[today])).rows).toHaveLength(0);
+    expect((await record(check,0,randomUUID(),"set",past)).amount).toBe(0);
+    const quantity=await create();expect((await record(quantity,3,randomUUID(),"add",past)).target).toBe(8);
+    await db.query("update public.habits set daily_target=10 where id=$1",[quantity]);
+    expect(await record(quantity,5,randomUUID(),"add",past)).toMatchObject({amount:8,target:8});
+    expect((await db.query("select amount,target from public.habit_logs where habit_id=$1 and completed_on=$2",[quantity,past])).rows).toHaveLength(1);
+  });
   it("preserves legacy successful check-ins and notes", () => { expect(Number(legacy.amount)).toBe(1); expect(Number(legacy.target)).toBe(1); expect(legacy.note).toBe("Keep this note"); });
   it("accumulates amounts atomically and replays a request without counting it twice",async () => {
     const id=await create(),op=randomUUID();

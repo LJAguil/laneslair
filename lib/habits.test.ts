@@ -1,10 +1,18 @@
 import { describe,expect,it } from "vitest";
 import { addDays } from "./dates";
-import { habitDay,habitStreakValue,habitWeekCount,withHabitDay } from "./habits";
+import { habitDay,habitStartDate,habitTrackingDateError,habitStreakValue,habitWeekCount,withHabitDay } from "./habits";
 import type { Habit } from "./types";
 
 export const habit: Habit = { id:"habit",name:"Water",description:"",frequency:"daily",targetPerWeek:7,trackingType:"quantity",dailyTarget:8,unit:"glasses",streakEnabled:true,isActive:true,color:"cyan",createdAt:"2026-01-01T12:00:00Z",days:{},checkIns:[] };
 describe("habit streaks and targets", () => {
+  it("allows backdating beyond a week while blocking invalid, future, pre-creation and archived dates", () => {
+    expect(habitTrackingDateError(habit,"2026-01-15","2026-12-03")).toBeNull();
+    expect(habitTrackingDateError(habit,habitStartDate(habit),"2026-12-03")).toBeNull();
+    expect(habitTrackingDateError(habit,"2026-02-30","2026-12-03")).toMatch(/valid date/);
+    expect(habitTrackingDateError(habit,"2026-12-04","2026-12-03")).toMatch(/earlier/);
+    expect(habitTrackingDateError(habit,"2025-12-01","2026-12-03")).toMatch(/created/);
+    expect(habitTrackingDateError({...habit,isActive:false},"2026-11-01","2026-12-03")).toMatch(/Restore/);
+  });
   it("keeps yesterday's streak while today is unfinished, then breaks after a missed day", () => {
     const h = { ...habit,checkIns:["2026-11-04","2026-11-05","2026-11-06"] };
     expect(habitStreakValue(h,"2026-11-07")).toBe(3);
