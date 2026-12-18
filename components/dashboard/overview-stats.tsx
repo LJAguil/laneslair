@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 
 interface Stat {
   label: string;
+  short?: string;
   value: number | null;
   icon: LucideIcon;
   iconClass: string;
 }
 
-/** Daily overview tiles: outstanding, due today, overdue, completed today. */
+/** Keep all four counts on one line, including on a phone. */
 export function OverviewStats() {
   const { tasks, tasksStatus, today, now } = useAppState();
   const s = taskStats(tasks, today, now);
@@ -20,22 +21,24 @@ export function OverviewStats() {
   const v = (n: number) => (tasksStatus === "ready" ? n : null);
 
   const stats: Stat[] = [
-    { label: "Outstanding", value: v(s.outstanding), icon: ListTodo, iconClass: "text-accent-strong bg-accent-soft" },
+    { label: "Outstanding", short: "Open", value: v(s.outstanding), icon: ListTodo, iconClass: "text-accent-strong bg-accent-soft" },
     { label: "Due today", value: v(s.dueToday), icon: CalendarCheck, iconClass: "text-warning bg-warning/10" },
     { label: "Overdue", value: v(s.overdue), icon: AlertTriangle, iconClass: "text-danger bg-danger/10" },
-    { label: "Completed today", value: v(s.completedToday), icon: CheckCircle2, iconClass: "text-success bg-success/10" },
+    { label: "Completed today", short: "Done today", value: v(s.completedToday), icon: CheckCircle2, iconClass: "text-success bg-success/10" },
   ];
 
   return (
     <section aria-label="Daily overview">
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, iconClass }) => (
-          <div key={label} className="flex items-center gap-3 rounded-2xl border border-line bg-panel p-4">
-            <span className={cn("hidden h-10 w-10 shrink-0 place-items-center rounded-xl sm:grid", iconClass)} aria-hidden="true">
+      <dl className="grid grid-cols-4 gap-px bg-line">
+        {stats.map(({ label, short, value, icon: Icon, iconClass }) => (
+          <div key={label} className="flex min-w-0 items-center justify-center gap-3 bg-panel px-1 py-3 md:justify-start md:px-3">
+            <span className={cn("hidden size-9 shrink-0 place-items-center rounded-xl md:grid", iconClass)} aria-hidden="true">
               <Icon className="h-5 w-5" />
             </span>
-            <div className="min-w-0">
-              <dt className="text-sm text-subtle">{label}</dt>
+            <div className="min-w-0 text-center md:text-left">
+              <dt className="text-xs text-muted max-[360px]:text-[11px] sm:text-sm">
+                {short ? <><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span></> : label}
+              </dt>
               <dd className="text-xl font-semibold tabular-nums">
                 {value ?? (
                   <>

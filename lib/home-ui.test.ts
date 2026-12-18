@@ -19,6 +19,7 @@ vi.mock("@/components/today/upcoming-reminders", () => ({ UpcomingReminders: () 
 vi.mock("next/navigation", () => ({ redirect: fake.redirect }));
 
 import { TodayView } from "@/components/today/today-view";
+import { DiscoverPreview } from "@/components/today/discover-preview";
 import { OverviewStats } from "@/components/dashboard/overview-stats";
 import { AccountSection } from "@/components/settings/settings-view";
 import { AssistantView } from "@/components/assistant/assistant-view";
@@ -52,6 +53,24 @@ it("combines the daily tools and real progress without a second dashboard or inv
   preview("empty", html);
 });
 
+it("lets Vesper and its Discover pick leave Today without hiding the daily tools", () => {
+  const render = () => renderToStaticMarkup(createElement(TodayView, { discover: "Public pick" }));
+  const shown = render();
+  expect(shown).toContain('href="/discover"');
+  expect(shown).toContain("Public pick");
+  expect(shown).toContain('data-still="false"');
+  fake.prefs.vesperStill = true;
+  fake.prefs.vesperPlain = true;
+  expect(render()).toContain('data-still="true"');
+  fake.prefs.vesperHiddenToday = true;
+  const hidden = render();
+  expect(hidden).not.toContain("Public pick");
+  expect(hidden).not.toContain("vesper-orb");
+  for (const label of ["Show Vesper", "Your next move", "Quick capture", "Customize Today"]) {
+    expect(hidden).toContain(label);
+  }
+});
+
 it("renders only supplied account records and derives the week from confirmed completions", () => {
   fake.state.projects = [{ id: "invented-project", name: "Practice piano", description: "", color: "blue", status: "active" }];
   fake.state.tasks = [
@@ -59,7 +78,9 @@ it("renders only supplied account records and derives the week from confirmed co
     { id: "invented-done", title: "Choose a piece", projectId: "invented-project", priority: "low", status: "done", completedAt: `${today}T10:00:00`, createdAt: `${today}T08:00:00` },
   ];
   fake.state.goals = [{ id: "invented-goal", title: "Learn six pieces", unit: "pieces", current: 2, target: 6, color: "violet", status: "active" }];
-  const html = renderToStaticMarkup(createElement(TodayView));
+  const html = renderToStaticMarkup(createElement(TodayView, { discover: createElement(DiscoverPreview, { pick: null }) }));
+  expect(html).toContain("Evergreen");
+  expect(html.slice(0, html.indexOf("</header>"))).not.toContain("Practice scales");
   expect(html).toContain("Practice piano"); expect(html).toContain("Learn six pieces"); expect(html).toContain("33%");
   expect(html).toContain("1 tasks completed, 0 habit check-ins"); expect(html).not.toContain("No completed tasks or habit targets reached");
   expect(html).toContain("Practice scales"); preview("populated", html);

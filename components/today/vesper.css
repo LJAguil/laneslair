@@ -1,0 +1,80 @@
+.vesper {
+  --light: #ffcf98;
+  --halo: #ed865e;
+  background-image:
+    radial-gradient(ellipse 48% 98% at 81% 34%, color-mix(in srgb, var(--halo) 23%, transparent), transparent),
+    linear-gradient(125deg, transparent 42%, color-mix(in srgb, var(--light) 4%, transparent));
+}
+.vesper[data-period="afternoon"] { --light: #a6e8ed; --halo: #62aeff; }
+.vesper[data-period="evening"] { --light: #ffbb8f; --halo: #fc588d; }
+.vesper[data-period="night"] { --light: #c4b8ff; --halo: #808eff; }
+.vesper::before, .vesper-score::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 13% 82%, #fff9 0.7px, transparent 1.2px) 0 0 / 67px 81px,
+    radial-gradient(circle at 67% 37%, #fff7 0.6px, transparent 1px) 0 0 / 43px 49px,
+    radial-gradient(circle at 25% 63%, var(--light) 0.8px, transparent 1.4px) 0 0 / 113px 71px;
+}
+.vesper::before {
+  z-index: -1;
+  mask-image: radial-gradient(ellipse 40% 54% at 80% 34%, black, transparent);
+}
+.vesper-portrait { width: clamp(5rem, 23vw, 11rem); }
+.vesper-orb { display: block; width: 100%; overflow: visible; }
+.vesper-portrait:hover .vesper-orb { filter: brightness(1.2); }
+@media (prefers-reduced-motion: no-preference) {
+  .vesper-orb[data-still="false"] .vesper-spin {
+    transform-origin: center;
+    animation: vesper-turn 42s linear infinite;
+  }
+  .vesper-orb[data-still="false"] .vesper-reverse {
+    animation-direction: reverse;
+    animation-duration: 61s;
+  }
+}
+@keyframes vesper-turn { to { transform: rotate(1turn); } }
+
+.vesper-score {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  background: linear-gradient(#151729, #39356c 68%, #211e38);
+  border-radius: 1rem;
+  padding: 0 0 .75rem;
+  color: #fff6ea;
+}
+.vesper-score label[data-active="true"] {
+  color: var(--light);
+  background: linear-gradient(transparent, #ffffff1a, transparent);
+}
+.vesper-note {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  appearance: none;
+  width: 100%;
+  height: 10.5rem;
+  margin: 0;
+  cursor: ns-resize;
+  background: transparent;
+  touch-action: none;
+}
+.vesper-note::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: radial-gradient(#fff9db 24%, var(--halo) 30%, transparent 67%);
+}
+.vesper-note::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: radial-gradient(#fff9db 24%, var(--halo) 30%, transparent 67%);
+}
+.vesper-score [data-active="true"] input { filter: drop-shadow(0 0 6px var(--light)) brightness(1.5); }

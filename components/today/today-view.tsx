@@ -2,8 +2,7 @@
 
 import { ArrowRight, CheckCircle2, Inbox, ListChecks, Target } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
-import { useShell } from "@/components/shell/shell-context";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { CaptureForm } from "@/components/inbox/capture-form";
 import { GoalsCard, HabitsCard, ProjectsCard } from "@/components/dashboard/dashboard-cards";
 import { OverviewStats } from "@/components/dashboard/overview-stats";
@@ -13,7 +12,6 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { TaskDataError } from "@/lib/data/tasks";
-import { formatLongDate } from "@/lib/dates";
 import { isCheckedIn, isOpen, sortTasks } from "@/lib/selectors";
 import { useAppActions, useAppState } from "@/lib/store/app-store";
 import { relevantTasks } from "@/lib/today";
@@ -24,11 +22,11 @@ import { DailyPlanning } from "./daily-planning";
 import { EveningWrap } from "./evening-wrap";
 import { TodayCustomization, TodayShortcuts } from "./today-customization";
 import { useDailyPreferences } from "./daily-preferences-provider";
+import { Vesper } from "./vesper";
 
-export function TodayView() {
+export function TodayView({ discover }: { discover?: ReactNode }) {
   const { value: preferences } = useDailyPreferences();
   const { today, now, tasks, habits, habitsStatus, inboxNotes, inboxStatus, focus,journalSources,journalIndexStatus } = useAppState();
-  const { openNewTask } = useShell();
   const focusId = focus?.date === today ? focus.taskId : undefined;
   const upcoming = relevantTasks(tasks, today, focusId ?? undefined, now);
   const activeHabits=habits.filter(habit=>habit.isActive);
@@ -36,41 +34,42 @@ export function TodayView() {
   const captures=inboxNotes.filter(note=>captureIsUnsorted(note,journalSources)).length;
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-sm text-subtle"><time dateTime={today}>{formatLongDate(today)}</time></p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Today in the Lair</h1>
-          <p className="mt-2 text-sm text-muted">Your day and the bigger picture, together.</p></div>
-        <Button onClick={openNewTask}>New task</Button>
-      </div>
-      <OverviewStats />
-      <nav aria-label="Your day at a glance" className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted">
-        <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus === "ready" ? activeHabits.length ? `${completedHabits}/${activeHabits.length} habit targets reached` : "Start a habit" : "Your habits"}</Link>
-        <Link href="/inbox" className="rounded hover:text-fg hover:underline">{inboxStatus==="ready"&&journalIndexStatus==="ready"?`${captures} ${captures===1?"thought":"thoughts"} to sort`:"Your Inbox"}</Link>
-        <a href="#progress" className="rounded text-accent-strong hover:underline">Your progress</a>
-      </nav>
+      <Vesper key={today} today={today} now={now} discover={discover} />
       <TodayShortcuts />
-      {!preferences.hidden.includes("capture") && <Card>
-        <CardHeader title="Quick capture" description="Ideas don’t need a plan yet." icon={<Inbox className="h-5 w-5" aria-hidden="true" />}
-          action={<Link href="/inbox" className="text-sm text-accent-strong hover:underline">Inbox</Link>} />
-        <CaptureForm compact />
-      </Card>}
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel">
+        <OverviewStats />
+        <nav aria-label="Your day at a glance" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-muted">
+          <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus === "ready" ? activeHabits.length ? `${completedHabits}/${activeHabits.length} habit targets reached` : "Start a habit" : "Your habits"}</Link>
+          <Link href="/inbox" className="rounded hover:text-fg hover:underline">{inboxStatus==="ready"&&journalIndexStatus==="ready"?`${captures} ${captures===1?"thought":"thoughts"} to sort`:"Your Inbox"}</Link>
+          <a href="#progress" className="rounded text-accent-strong hover:underline">Your progress</a>
+        </nav>
+      </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-5">
-      <FocusCard />
-      <DailyPlanning />
-      {!preferences.hidden.includes("habits") && <HabitsCard limit={3} />}
-      {!preferences.hidden.includes("wrap") && <EveningWrap />}
-      </div>
-      <div className="min-w-0 space-y-5">
-      {!preferences.hidden.includes("reminders") && <UpcomingReminders />}
-      {!preferences.hidden.includes("radar") && <Card>
-        <CardHeader title="On your radar" description="Overdue work, the next 7 days, and important undated tasks."
-          icon={<ListChecks className="h-5 w-5" />} />
-        <TaskList tasks={upcoming} compact emptyTitle="A little breathing room" emptyDescription="Nothing else urgent or due soon. You can choose any task as your focus." />
-        <Link href="/tasks" className={buttonClasses("ghost", "sm", "mt-4 min-h-11")}>All tasks<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-      </Card>}
-      {!preferences.hidden.includes("play") && <PuzzleCard />}
-      </div>
+        <div className="min-w-0 max-lg:contents lg:space-y-5">
+          <FocusCard />
+          <div className="order-2 min-w-0 space-y-5">
+            <DailyPlanning />
+            {!preferences.hidden.includes("habits") && <HabitsCard limit={3} />}
+            {!preferences.hidden.includes("wrap") && <EveningWrap />}
+          </div>
+        </div>
+        <div className="min-w-0 max-lg:contents lg:space-y-5">
+          {!preferences.hidden.includes("capture") && <Card>
+            <CardHeader title="Quick capture" description="Ideas don’t need a plan yet." icon={<Inbox className="h-5 w-5" aria-hidden="true" />}
+              action={<Link href="/inbox" className="text-sm text-accent-strong hover:underline">Inbox</Link>} />
+            <CaptureForm compact />
+          </Card>}
+          <div className="order-3 min-w-0 space-y-5">
+            {!preferences.hidden.includes("reminders") && <UpcomingReminders />}
+            {!preferences.hidden.includes("radar") && <Card>
+              <CardHeader title="On your radar" description="Overdue work, the next 7 days, and important undated tasks."
+                icon={<ListChecks className="h-5 w-5" />} />
+              <TaskList tasks={upcoming} compact emptyTitle="A little breathing room" emptyDescription="Nothing else urgent or due soon. You can choose any task as your focus." />
+              <Link href="/tasks" className={buttonClasses("ghost", "sm", "mt-4 min-h-11")}>All tasks<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            </Card>}
+            {!preferences.hidden.includes("play") && <PuzzleCard />}
+          </div>
+        </div>
       </div>
       <section id="progress" aria-labelledby="progress-heading" className="scroll-mt-24 space-y-4 border-t border-line pt-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -98,7 +97,7 @@ function FocusCard() {
   const currentId = focus?.date === today ? focus.taskId : null;
   const task = tasks.find((t) => t.id === currentId);
   return (
-    <Card className="border-accent/30">
+    <Card id="focus" tabIndex={-1} className="min-w-0 scroll-mt-24 border-accent/30">
       <CardHeader title="Your next move" description="One thing to give your attention to today." icon={<Target className="h-5 w-5" />} />
       {focusStatus === "loading" && <p role="status" className="text-sm text-muted">Loading today’s focus…</p>}
       {focusStatus === "error" && <div role="alert" className="space-y-3"><p className="text-sm text-danger">{focusError}</p><Button onClick={() => void loadFocus()}>Retry focus</Button></div>}

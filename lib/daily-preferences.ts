@@ -7,8 +7,15 @@ export type Shortcut = typeof shortcuts[number];
 export interface DailyPreferences {
   day: string; optional: string[]; week: string; priorities: string[];
   shortcuts: Shortcut[]; hidden: Section[];
+  vesperHiddenToday: boolean;
+  vesperStill: boolean;
+  vesperPlain: boolean;
 }
-export const defaultPreferences = (today: string): DailyPreferences => ({ day: today, optional: [], week: addDays(weekStart(today), 7), priorities: [], shortcuts: ["inbox", "journal", "casebook"], hidden: [] });
+export const defaultPreferences = (today: string): DailyPreferences => ({
+  day: today, optional: [], week: addDays(weekStart(today), 7), priorities: [],
+  shortcuts: ["inbox", "journal", "casebook"], hidden: [],
+  vesperHiddenToday: false, vesperStill: false, vesperPlain: false,
+});
 const ids = (value: unknown, max: number) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && /^[\w-]{1,100}$/.test(id)))].slice(0, max) : [];
 export function parsePreferences(value: unknown, today: string): DailyPreferences {
   const base = defaultPreferences(today);
@@ -17,6 +24,9 @@ export function parsePreferences(value: unknown, today: string): DailyPreference
   const validWeek = raw.week === weekStart(today) || raw.week === base.week;
   return { ...base, optional: raw.day === today ? ids(raw.optional, 2) : [], week: validWeek ? raw.week! : base.week, priorities: validWeek ? ids(raw.priorities, 3) : [],
     shortcuts: Array.isArray(raw.shortcuts) ? shortcuts.filter(id => raw.shortcuts!.includes(id)) : base.shortcuts,
+    vesperHiddenToday: raw.day === today && raw.vesperHiddenToday === true,
+    vesperStill: raw.vesperStill === true,
+    vesperPlain: raw.vesperPlain === true,
     hidden: Array.isArray(raw.hidden) ? sections.filter(id => raw.hidden!.includes(id)) : [] };
 }
 export interface PreferenceStorage { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }
