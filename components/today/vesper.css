@@ -1,13 +1,15 @@
-.vesper {
+.vesper, .vesper-preview {
   --light: #ffcf98;
   --halo: #ed865e;
+}
+.vesper {
   background-image:
     radial-gradient(ellipse 48% 98% at 81% 34%, color-mix(in srgb, var(--halo) 23%, transparent), transparent),
     linear-gradient(125deg, transparent 42%, color-mix(in srgb, var(--light) 4%, transparent));
 }
-.vesper[data-period="afternoon"] { --light: #a6e8ed; --halo: #62aeff; }
-.vesper[data-period="evening"] { --light: #ffbb8f; --halo: #fc588d; }
-.vesper[data-period="night"] { --light: #c4b8ff; --halo: #808eff; }
+:is(.vesper, .vesper-preview)[data-period="afternoon"] { --light: #a6e8ed; --halo: #62aeff; }
+:is(.vesper, .vesper-preview)[data-period="evening"] { --light: #ffbb8f; --halo: #fc588d; }
+:is(.vesper, .vesper-preview)[data-period="night"] { --light: #c4b8ff; --halo: #808eff; }
 .vesper::before, .vesper-score::before {
   content: "";
   position: absolute;
@@ -25,27 +27,63 @@
 .vesper-portrait { width: clamp(5rem, 23vw, 11rem); }
 .vesper-orb { display: block; width: 100%; aspect-ratio: 1; height: auto; overflow: visible; }
 .vesper-portrait:hover .vesper-orb { filter: brightness(1.2); }
-/* Keep the silhouette stationary on touch screens. Only the light breathes. */
-@media (prefers-reduced-motion: no-preference) and (max-width: 767px),
-       (prefers-reduced-motion: no-preference) and (pointer: coarse) {
-  .vesper-orb[data-still="false"] .vesper-glow {
-    animation: vesper-breathe 4s ease-in-out infinite alternate;
+/* Animate the square viewport uniformly. Highlights travel along the mesh
+   without rotating the portrait or relying on a mobile SVG transform origin. */
+.vesper-portrait:active .vesper-orb { filter: brightness(1.5); }
+.vesper-orb .vesper-trail { --start: 0; }
+.vesper-orb .vesper-tip { --start: -8; }
+.vesper-orb .vesper-dust { --start: -35; }
+.vesper-reduced-note { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vesper-reduced-note { display: block; }
+}
+.vesper-orb[data-still="false"] {
+  animation: vesper-drift 5.4s ease-in-out infinite;
+  --speed: 5.4s;
+  transform-origin: center;
+}
+.vesper-orb[data-still="false"] .vesper-glow {
+  animation: vesper-breathe 2.7s ease-in-out infinite alternate;
+  --speed: 2.7s;
+}
+.vesper-orb[data-still="false"] .vesper-ripple {
+  animation: vesper-wave 3.6s ease-out infinite;
+  --speed: 3.6s;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.vesper-orb[data-still="false"] .vesper-trail {
+  animation: vesper-orbit 7s linear infinite;
+  --speed: 7s;
+}
+.vesper-orb[data-still="false"] .vesper-dust {
+  animation-direction: reverse;
+  animation-duration: 12s;
+  --speed: 12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-orb[data-animate="false"], .vesper-orb[data-animate="false"] * {
+    animation-name: none !important;
+  }
+  /* Only the reader's explicit orb opt-in overrides the global reduced duration. */
+  .vesper-orb[data-animate="true"], .vesper-orb[data-animate="true"] * {
+    animation-duration: var(--speed, 0s) !important;
   }
 }
-@keyframes vesper-breathe { from { opacity: .48; } to { opacity: 1; } }
-
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) and (pointer: fine) {
-  .vesper-orb[data-still="false"] .vesper-spin {
-    transform-box: view-box;
-    transform-origin: 50% 50%;
-    animation: vesper-turn 42s linear infinite;
-  }
-  .vesper-orb[data-still="false"] .vesper-reverse {
-    animation-direction: reverse;
-    animation-duration: 61s;
-  }
+@keyframes vesper-orbit {
+  from { stroke-dashoffset: var(--start); }
+  to { stroke-dashoffset: calc(var(--start) - 100); }
 }
-@keyframes vesper-turn { to { transform: rotate(1turn); } }
+@keyframes vesper-drift {
+  0%, 100% { transform: translateY(3%) scale(.94); }
+  50% { transform: translateY(-4%) scale(1.04); }
+}
+@keyframes vesper-wave {
+  0% { transform: scale(.5); opacity: 0; }
+  25% { opacity: .68; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes vesper-breathe { from { opacity: .5; } to { opacity: 1; } }
 
 .vesper-score {
   position: relative;

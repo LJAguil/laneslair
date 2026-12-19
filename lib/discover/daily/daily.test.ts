@@ -70,7 +70,7 @@ describe("durable daily reservations and transport", () => {
     expect(reserveDaily(restored, NOW + 3_600_000).ids).toEqual([]);
     const late = reserveDaily(emptyDailySnapshot(Date.parse("2026-11-20T23:00:00Z")), Date.parse("2026-11-20T23:00:00Z"));
     expect(reserveDaily(late.snapshot, Date.parse("2026-11-21T01:00:00Z")).ids).toEqual([]);
-    expect(reserveDaily(restored, NOW + 86_400_000).ids).toHaveLength(3);
+    expect(reserveDaily(restored, NOW + 86_400_000).ids).toHaveLength(Object.keys(dailySources).length);
   });
   it("validates storage fields and refuses altered destinations, future clocks and unknown data", async () => {
     const snapshot = await successful();
@@ -126,7 +126,7 @@ describe("durable daily reservations and transport", () => {
       ? reply(fixtureFeed(fixtureItem({ published: "Fri, 20 Nov 2026 10:00:00 +0000" })), "application/rss+xml")
       : url === dailySources["illuminator-daily"].url ? reply(rss(), "application/rss+xml") : new Response(null, { status: 503 }) });
     expect(dailySnapshotItems(result)).toHaveLength(2);
-    expect(result.sources.map(source => source.error)).toEqual([null, null, "request-failed"]);
+    expect(result.sources.map(source => source.error)).toEqual([null, null, ...result.sources.slice(2).map(() => "request-failed")]);
     expect(result.sources[2].checkedAt).toBeNull();
   });
   it("fails closed on malformed bodies and redirects without extending a successful check", async () => {
@@ -208,6 +208,6 @@ describe("automatic catalog integration", () => {
     expect(html).toContain("Feed checked:");
     expect(html).toContain("Price unknown");
     expect(html).not.toContain("Organizer source checked");
-    expect(Object.keys(dailySources)).toHaveLength(3);
+    expect(Object.keys(dailySources)).toHaveLength(10);
   });
 });

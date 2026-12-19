@@ -9,33 +9,35 @@ import { safeLink } from "@/lib/discover/presentation";
 import type { DiscoverTitle } from "@/lib/discover/types";
 import { useAppState } from "@/lib/store/app-store";
 import { DiscoverEntertainmentBridge } from "./entertainment-bridge";
+import { ArticleList, ReadingList, ReadingProvider } from "./reader-feedback";
 import "./edition.css";
 
-type Mode = "paper" | "archive" | "browse";
+type Mode = "paper" | "archive" | "browse" | "saved";
 type AddTitle = (pick: DiscoverTitle, url: string) => void;
 const destinations = [
   ["paper", "Edition", "/discover"],
   ["archive", "Archive", "/discover?view=archive"],
+  ["saved", "Saved", "/discover?view=saved"],
   ["browse", "Browse", "/discover?view=browse"],
 ] as const;
 
 export function EditionNav({ mode }: { mode: Mode }) {
-  return <nav aria-label="Discover views" className="mb-5 flex justify-center gap-1 text-sm">
+  return <nav aria-label="Discover views" className="mb-5 flex flex-wrap justify-center gap-0.5 text-sm">
     {destinations.map(([id, label, href]) =>
       <Link key={id} href={href} aria-current={mode === id ? "page" : undefined}
-        className="inline-flex min-h-11 items-center rounded-full px-4 font-medium text-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-strong">{label}</Link>)}
+        className="inline-flex min-h-11 items-center rounded-full px-2 sm:px-4 font-medium text-muted hover:text-fg aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-strong">{label}</Link>)}
   </nav>;
 }
 
-type PaperProps = { archive: boolean; issue?: string; daily?: Edition; index?: IssueSummary[]; offline?: boolean };
+type PaperProps = { saved?: boolean; archive: boolean; issue?: string; daily?: Edition; index?: IssueSummary[]; offline?: boolean };
 export function EditionReader({ userId, ...props }: PaperProps & { userId: string }) {
   const { now } = useAppState();
-  return <DiscoverEntertainmentBridge userId={userId}>
+  return <ReadingProvider key={userId} userId={userId}><DiscoverEntertainmentBridge userId={userId}>
     {add => <EditionPage now={now} {...props} onAdd={add} />}
-  </DiscoverEntertainmentBridge>;
+  </DiscoverEntertainmentBridge></ReadingProvider>;
 }
 
-export function EditionPage({ now, archive, issue, onAdd, daily, index = [], offline }: PaperProps & { now: number; onAdd?: AddTitle }) {
+export function EditionPage({ now, archive, issue, onAdd, daily, index = [], offline, saved }: PaperProps & { now: number; onAdd?: AddTitle }) {
   const today = editionDay(now);
   const manual = publishedEditions(now);
   const allowed = (entry: { date: string }) => entry.date <= today && !manual.some(e => e.date === entry.date);
@@ -45,6 +47,7 @@ export function EditionPage({ now, archive, issue, onAdd, daily, index = [], off
     ...manual.map(e => ({ date: e.date, label: e.label, title: e.stories[0].title, count: e.stories.length })),
     ...index.filter(allowed),
   ].sort((a,b) => b.date.localeCompare(a.date)) : [];
+  if (saved) return <div className="gazette mx-auto max-w-4xl"><EditionNav mode="saved" /><ReadingList /></div>;
   return <div id="paper-top" className="gazette mx-auto max-w-4xl scroll-mt-24">
     <EditionNav mode={archive ? "archive" : "paper"} />
     {offline && <p role="status" className="mb-4 text-sm text-muted">Daily issues are unavailable right now. The hand-edited editions are still here.</p>}
@@ -96,14 +99,14 @@ function Paper({ paper, today, now, onAdd, automatic }: { paper: Edition; automa
         <span><strong className="mr-2 text-accent-strong">Vesper</strong>{paper.intro}</span>
       </p>
     </header>
-    <div className="paper-grid">
-      {paper.stories.map((story, i) => <Story key={story.id} story={story} index={i} now={now} onAdd={onAdd} />)}
-    </div>
+    <ArticleList key={paper.date} stories={paper.stories} date={paper.date}
+      render={(story,i) => <Story story={story} index={i} now={now} onAdd={onAdd} />} />
     <footer className="space-y-3 border-t border-line py-6">
       <p className="paper-kicker">End of the issue</p>
       <p className="text-sm text-muted">{automatic ? "Assembled automatically from public feeds. Follow the source links for full reporting. Times are Central." : "Hand-edited in Ruston time. Browse lists separately checked events, news and deals."}</p>
       <div className="flex flex-wrap gap-x-6 text-sm text-accent-strong">
         <Link href="/discover?view=archive" className="inline-flex min-h-11 items-center gap-2 hover:underline"><Newspaper className="size-4" aria-hidden /> All issues</Link>
+        <a href="https://business.rustonlincoln.org/events/calendar" className="inline-flex min-h-11 items-center gap-1 hover:underline" target="_blank" rel="noopener noreferrer">Ruston community calendar <ArrowUpRight className="size-4" aria-hidden /></a>
         <a href="#paper-top" className="inline-flex min-h-11 items-center gap-2 hover:underline">Back to top <ArrowUp className="size-4" aria-hidden /></a>
       </div>
     </footer>
@@ -114,7 +117,7 @@ function Story({ story, index, now, onAdd }: { story: Brief; index: number; now:
   const url = story.url ? safeLink(story.url) : null;
   const pick = story.entertainment;
   const started = story.startsAt && now >= Date.parse(story.startsAt);
-  return <article id={story.id} className="min-w-0 scroll-mt-24 py-6 [overflow-wrap:anywhere]">
+  return <>
     <p className="paper-kicker">{String(index + 1).padStart(2,"0")} &nbsp; / &nbsp; {story.section}</p>
     <h2 className="mt-2 font-serif text-[1.65rem] leading-[1.12] tracking-tight">{story.title}</h2>
     <p className="mt-3 text-[15px] leading-7 text-fg/90">{story.body}</p>
@@ -128,7 +131,7 @@ function Story({ story, index, now, onAdd }: { story: Brief; index: number; now:
       {pick && url && onAdd && <button type="button" className="inline-flex min-h-11 items-center gap-1 hover:underline"
         onClick={() => onAdd(pick, url)}><BookmarkPlus className="size-4" aria-hidden /> Add to Entertainment</button>}
     </div>
-  </article>;
+  </>;
 }
 
 // A small woodcut skyline. The unpainted bands let the current theme show through.

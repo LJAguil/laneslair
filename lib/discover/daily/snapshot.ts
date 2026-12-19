@@ -1,5 +1,5 @@
 import type { DiscoverItem } from "../types";
-import { DAILY_ITEMS_PER_SOURCE, DAILY_SNAPSHOT_BYTES, dailyArticleUrl, dailySourceIds, dailySources, type DailySourceId } from "./policy";
+import { DAILY_ITEMS_PER_SOURCE, DAILY_SNAPSHOT_BYTES, dailyArticleUrl, dailySourceIds, dailySources, isExtra, extraFeeds, type DailySourceId } from "./policy";
 import { instant, plain, type DailyRecord } from "./parsers";
 
 export interface DailySourceState {
@@ -8,19 +8,22 @@ export interface DailySourceState {
   retryAfterAt: string | null;
   items: DailyRecord[];
 }
-export interface DailySnapshot { version: 1; updatedAt: string; sources: DailySourceState[] }
+export interface DailySnapshot { version: 2; updatedAt: string; sources: DailySourceState[] }
 export function emptyDailySnapshot(now: number): DailySnapshot {
-  return { version: 1, updatedAt: new Date(now).toISOString(), sources: dailySourceIds.map(id => ({ id, attempts: [], checkedAt: null, fetchedAt: null, etag: null, lastModified: null, retryAfterAt: null, error: null, items: [] })) };
+  return { version: 2, updatedAt: new Date(now).toISOString(), sources: dailySourceIds.map(id => ({ id, attempts: [], checkedAt: null, fetchedAt: null, etag: null, lastModified: null, retryAfterAt: null, error: null, items: [] })) };
 }
 /** Carry known earlier captures into the first durable ledger; never invent a feed check. */
 export function bootstrapDailySnapshot(now: number): DailySnapshot {
-  const previousAttempts: Record<DailySourceId, string> = {
+  const previousAttempts: Partial<Record<DailySourceId, string>> = {
     "nasa-daily": "2026-11-13T19:30:14.739Z",
     "illuminator-daily": "2026-11-20T05:18:28.000Z",
     "ruston-athletics": "2026-11-20T05:17:54.000Z",
   };
   const snapshot = emptyDailySnapshot(now);
-  for (const source of snapshot.sources) source.attempts = [previousAttempts[source.id]];
+  for (const source of snapshot.sources) {
+    const prior = previousAttempts[source.id];
+    if (prior) source.attempts = [prior];
+  }
   return decodeDailySnapshot(JSON.stringify(snapshot), now);
 }
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -32,15 +35,20 @@ function recordValid(value: unknown, id: DailySourceId, now: number): value is D
     value.venue === "Ruston High School" && value.city === "Ruston" && (value.status === "scheduled" || value.status === "canceled");
   return keys(value, ["kind", "id", "title", "url", "publishedAt", "author", "topics", "format"]) && value.kind === "news" && value.id === value.url &&
     instant(value.publishedAt) && Date.parse(value.publishedAt) <= now && (value.author === null || plain(value.author, 200)) &&
-    Array.isArray(value.topics) && value.topics.length > 0 && value.topics.length <= 3 && value.topics.every(topic => typeof topic === "string" && ["louisiana", "national", "science", "discovery"].includes(topic)) &&
-    (id === "nasa-daily" ? value.format === "institutional-update" : value.format === "opinion" || value.format === "unclassified");
+    Array.isArray(value.topics) && value.topics.length > 0 && value.topics.length <= 3 && value.topics.every(topic => typeof topic === "string" && (isExtra(id) ? topic === extraFeeds[id].topic || topic === "discovery" : ["louisiana", "national", "science", "discovery"].includes(topic))) &&
+    (id === "nasa-daily" || id === "mit-ai" ? value.format === "institutional-update" : value.format === "opinion" || value.format === "unclassified");
 }
 /** Untrusted storage boundary. No type cast substitutes for field validation. */
 export function decodeDailySnapshot(text: string, now: number): DailySnapshot {
   if (!Number.isFinite(now) || new TextEncoder().encode(text).length > DAILY_SNAPSHOT_BYTES) throw Error("invalid-snapshot");
   const value: unknown = JSON.parse(text);
   const clock = (time: unknown) => instant(time) && Date.parse(time) <= now;
-  if (!object(value) || !keys(value, ["version", "updatedAt", "sources"]) || value.version !== 1 || !clock(value.updatedAt) || !Array.isArray(value.sources) || value.sources.length !== dailySourceIds.length) throw Error("invalid-snapshot");
+  // Upgrade only the known three-source ledger, preserving every old reservation and validator.
+  if (object(value) && value.version === 1 && Array.isArray(value.sources) && value.sources.length === 3) {
+    value.sources.push(...emptyDailySnapshot(now).sources.filter(s => isExtra(s.id)));
+    value.version = 2;
+  }
+  if (!object(value) || !keys(value, ["version", "updatedAt", "sources"]) || value.version !== 2 || !clock(value.updatedAt) || !Array.isArray(value.sources) || value.sources.length !== dailySourceIds.length) throw Error("invalid-snapshot");
   const seen = new Set<string>();
   for (const source of value.sources) {
     if (!object(source) || !keys(source, ["id", "attempts", "checkedAt", "fetchedAt", "etag", "lastModified", "retryAfterAt", "error", "items"]) || !dailySourceIds.includes(source.id as DailySourceId) || seen.has(String(source.id))) throw Error("invalid-source");

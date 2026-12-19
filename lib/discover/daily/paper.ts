@@ -1,5 +1,5 @@
 import { editionDay, editions, type Brief, type Edition } from "../editions";
-import { dailyArticleUrl, dailySourceIds, dailySources } from "./policy";
+import { dailyArticleUrl, dailySourceIds, dailySources, isExtra, extraFeeds } from "./policy";
 import { instant, plain } from "./parsers";
 import type { DailySnapshot } from "./snapshot";
 
@@ -48,7 +48,7 @@ export function publishPaper(snapshot: DailySnapshot, previous: Front | null): F
   const recent = (previous?.recent ?? []).filter(r => Date.parse(date) - Date.parse(r.date) < 7 * day);
   const seen = new Set(recent.flatMap(r => r.keys));
   const keys: string[] = [];
-  const news: { time: number; story: Brief }[] = [];
+  const news: { time: number; rank: number; story: Brief }[] = [];
   let event: Brief | undefined;
   let checked = 0;
   for (const source of snapshot.sources) {
@@ -62,9 +62,9 @@ export function publishPaper(snapshot: DailySnapshot, previous: Front | null): F
       if (item.kind === "news") {
         const time = Date.parse(item.publishedAt);
         if (time > now || now - time >= 2 * day || count >= 2) continue;
-        const format = item.format === "opinion" ? "Opinion" : source.id === "nasa-daily" ? "News release" : "Headline";
-        news.push({ time, story: {
-          id: source.id + "-" + (++count), section: source.id === "nasa-daily" ? "Space" : item.topics.includes("national") ? "National" : "Louisiana",
+        const format = item.format === "opinion" ? "Opinion" : item.format === "institutional-update" ? "News release" : "Headline";
+        news.push({ time, rank: count, story: {
+          id: source.id + "-" + (++count), section: isExtra(source.id) ? extraFeeds[source.id].section : source.id === "nasa-daily" ? "Space" : item.topics.includes("national") ? "National" : "Louisiana",
           title: item.title, url: item.url, source: name,
           body: [format, item.author, dateLabel.format(time) + " CT"].filter(Boolean).join(" · "),
         } });
@@ -75,11 +75,13 @@ export function publishPaper(snapshot: DailySnapshot, previous: Front | null): F
           source: name, url: item.url, body: dateLabel.format(time) + " CT · Ruston High School. Check the calendar for changes and admission before heading out." };
       }
       seen.add(key);
-      keys.push(key);
+      if (item.kind === "event") keys.push(key);
     }
   }
   if (!checked) return null;
-  const stories = news.sort((a,b) => b.time - a.time).map(n => n.story);
+  // Fill distinct beats before using a second headline from any one publisher.
+  const stories = news.sort((a,b) => a.rank - b.rank || b.time - a.time).slice(0, 8).map(n => n.story);
+  keys.push(...stories.map(story => story.url));
   if (event) stories.push(event);
   const [title, body] = wildcards[Math.floor(Date.parse(date) / day) % wildcards.length];
   const wildcard = { id: "wildcard", section: "Vesper’s wildcard", title, body, url: "", source: "Vesper" };
@@ -99,7 +101,7 @@ export function publishPaper(snapshot: DailySnapshot, previous: Front | null): F
 export function decodePaper(value: unknown, today: string): Edition {
   const paper = value as Edition;
   if (!isIssueDate(paper?.date) || paper.date > today || !plain(paper.label, 60) || !plain(paper.intro, 400) ||
-      !Array.isArray(paper.stories) || !paper.stories.length || paper.stories.length > 6) throw Error("invalid-paper");
+      !Array.isArray(paper.stories) || !paper.stories.length || paper.stories.length > 10) throw Error("invalid-paper");
   const stories = paper.stories.map((s: Brief, i: number) => {
     if (!plain(s?.title, 300) || !plain(s.body, 600) || !plain(s.section, 60) || typeof s.url !== "string") throw Error("invalid-story");
     const last = i === paper.stories.length - 1;
@@ -119,11 +121,11 @@ export function decodeFront(text: string, today: string): Front {
       data.recent.length > 7) throw Error("invalid-index");
   const archive = data.archive.map(({date, title, label, count}, i) => {
     if (!isIssueDate(date) || (i && date >= data.archive[i-1].date) || !plain(title, 300) || !plain(label, 60) ||
-        !Number.isInteger(count) || count < 1 || count > 6) throw Error("invalid-entry");
+        !Number.isInteger(count) || count < 1 || count > 10) throw Error("invalid-entry");
     return { date, title, label, count };
   });
   const recent = data.recent.map(({date, keys}) => {
-    if (!isIssueDate(date) || date > latest.date || !Array.isArray(keys) || keys.length > 5 ||
+    if (!isIssueDate(date) || date > latest.date || !Array.isArray(keys) || keys.length > 9 ||
         keys.some(key => !plain(key, 300))) throw Error("invalid-recent");
     return { date, keys };
   });

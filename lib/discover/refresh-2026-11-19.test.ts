@@ -39,7 +39,7 @@ describe("November 19 expansion", () => {
       expect(assessItem(item, discoverSources, now + 24 * 3_600_000)).toMatchObject({ state: "stale", placement: "review-only" });
     }
     expect(november19News.find(item => item.evidence.sourceId === "kedm")?.publishedAt).toBe("2026-11-19T13:58:00-05:00");
-    expect(discoverSources.every(source => source.automation === "not-approved")).toBe(true);
+    expect(november19News.every(item => discoverSources.find(s => s.id === item.evidence.sourceId)?.automation === "not-approved")).toBe(true);
   });
   it("exposes date controls, current counts and story topics without private app context", () => {
     const screen = renderToStaticMarkup(createElement(DiscoverScreen, { items: candidateCatalog, sources: discoverSources, now }));

@@ -1,3 +1,4 @@
+import { dailySources } from "./daily/policy";
 import { describe, expect, it } from "vitest";
 import { assessItem, canonicalUrl, catalogErrors, groupDuplicates } from "./catalog";
 import { dealFixture, eventFixture, fixtureSources, newsFixture, NOW } from "./catalog.fixtures";
@@ -191,7 +192,7 @@ describe("duplicate identity and source policy", () => {
     expect(new Set(discoverSources.map(source => source.id)).size).toBe(discoverSources.length);
     for (const source of discoverSources) {
       expect(canonicalUrl(source.url)).not.toBeNull();
-      expect(source.automation).toBe("not-approved");
+      expect(source.automation).toBe(Object.hasOwn(dailySources,source.id) ? "daily-metadata" : "not-approved");
     }
     expect(discoverDefaults.nearbyCities).toContain("Monroe");
     expect(discoverDefaults.preferredMaxPriceUSD).toBe(20);

@@ -12,7 +12,7 @@ export interface DiscoverSource {
   authority: "organizer" | "official-calendar" | "publisher" | "restaurant";
   ingestion: "curation" | "feed-candidate" | "api-candidate";
   access: "public-page" | "no-key-feed" | "key-required";
-  automation: "not-approved"; // A public URL is not permission to scrape or redistribute.
+  automation: "not-approved" | "daily-metadata"; // A public URL is not permission to scrape or redistribute.
   assessedOn: CalendarDate;
   limitations: string;
   license?: { name: string; url: string };

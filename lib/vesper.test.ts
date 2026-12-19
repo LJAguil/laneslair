@@ -23,6 +23,9 @@ it("changes greetings using local time, including both sides of midnight", () =>
 it("restores Vesper tomorrow but retains motion and tone choices", () => {
   const stored = { day: "2026-12-17", vesperHiddenToday: true, vesperStill: true, vesperPlain: true };
   expect(parsePreferences(stored, stored.day)).toMatchObject(stored);
+  expect(parsePreferences({...stored,vesperAnimate:true},stored.day).vesperAnimate).toBe(false);
+  expect(parsePreferences({vesperAnimate:true},stored.day).vesperAnimate).toBe(true);
+  expect(parsePreferences({},stored.day).vesperAnimate).toBe(false);
   expect(parsePreferences(stored, "2026-12-18")).toMatchObject({
     vesperHiddenToday: false, vesperStill: true, vesperPlain: true,
   });

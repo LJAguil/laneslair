@@ -1,3 +1,4 @@
+import { dailySourceIds, isExtra } from "./policy";
 import { describe, expect, it } from "vitest";
 import { dailyAuthority, assertPilotStore, assertManualBaseline } from "../../../scripts/discover/daily-authority.mjs";
 import { bootstrapDailySnapshot, decodeDailySnapshot, emptyDailySnapshot, reserveDaily } from "./snapshot";
@@ -70,15 +71,15 @@ describe("first ledger carries known capture receipts", () => {
   it("does not replace historical requests with fabricated editorial or transport clocks", () => {
     const now = Date.parse("2026-11-26T12:00:00Z"), snapshot = bootstrapDailySnapshot(now);
     expect(decodeDailySnapshot(JSON.stringify(snapshot), now)).toEqual(snapshot);
-    expect(snapshot.sources.every(source => source.attempts.length === 1 && source.checkedAt === null && source.fetchedAt === null && source.items.length === 0)).toBe(true);
+    expect(snapshot.sources.every(source => source.attempts.length === (isExtra(source.id) ? 0 : 1) && source.checkedAt === null && source.fetchedAt === null && source.items.length === 0)).toBe(true);
     const reservation = reserveDaily(snapshot, now);
-    expect(reservation.ids).toHaveLength(3);
-    expect(reservation.snapshot.sources.every(source => source.attempts.length === 2)).toBe(true);
+    expect(reservation.ids).toEqual(dailySourceIds);
+    expect(reservation.snapshot.sources.every(source => source.attempts.length === (isExtra(source.id) ? 1 : 2))).toBe(true);
     expect(reserveDaily(reservation.snapshot, now + 60_000).ids).toHaveLength(0);
   });
   it("respects the research-capture day and six-hour cooldown when bootstrapping", () => {
     const now = Date.parse("2026-11-20T08:00:00Z");
-    expect(reserveDaily(bootstrapDailySnapshot(now), now).ids).toEqual(["nasa-daily"]);
+    expect(reserveDaily(bootstrapDailySnapshot(now), now).ids).toEqual(["nasa-daily", ...dailySourceIds.filter(isExtra)]);
     expect(() => bootstrapDailySnapshot(Date.parse("2026-11-19T12:00:00Z"))).toThrow();
   });
 });

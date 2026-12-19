@@ -1,6 +1,6 @@
 import { DOMParser, type Element } from "@xmldom/xmldom";
 import { parseNasaFeed, nasaPublicationDate } from "../feeds/nasa";
-import { ATHLETICS_DETAILS, DAILY_BODY_BYTES, DAILY_ITEMS_PER_SOURCE, dailyArticleUrl, type DailySourceId } from "./policy";
+import { ATHLETICS_DETAILS, DAILY_BODY_BYTES, DAILY_ITEMS_PER_SOURCE, extraFeeds, type ExtraId, isExtra, dailyArticleUrl, type DailySourceId } from "./policy";
 
 export interface DailyNews {
   kind: "news"; id: string; title: string; url: string; publishedAt: string; author: string | null;
@@ -25,7 +25,7 @@ function one(element: Element, name: string): string {
   if (nodes.length !== 1) throw Error("ambiguous-field");
   return (nodes[0].textContent ?? "").trim();
 }
-function parseIlluminator(xml: string, now: number): DailyNews[] {
+function parseNews(id: "illuminator-daily" | ExtraId, xml: string, now: number): DailyNews[] {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml) || (xml.match(/</g)?.length ?? 0) > 50_000) throw Error("unsafe-xml");
   const doc = new DOMParser({ onError: () => { throw Error("malformed-xml"); } }).parseFromString(xml, "application/xml");
   const root = doc.documentElement;
@@ -35,14 +35,14 @@ function parseIlluminator(xml: string, now: number): DailyNews[] {
   const records: DailyNews[] = [];
   for (const item of items) {
     try {
-      const title = one(item, "title"), url = dailyArticleUrl("illuminator-daily", one(item, "link"));
+      const title = one(item, "title"), url = dailyArticleUrl(id, one(item, "link"));
       const publishedAt = nasaPublicationDate(one(item, "pubDate"));
-      const author = one(item, "dc:creator");
-      if (!plain(title, 300) || !url || !publishedAt || Date.parse(publishedAt) > now || !plain(author, 200)) continue;
+      const author = isExtra(id) && !children(item, "dc:creator").length ? null : one(item, "dc:creator");
+      if (!plain(title, 300) || !url || !publishedAt || Date.parse(publishedAt) > now || (author !== null && !plain(author, 200))) continue;
       const categories = children(item, "category").map(node => (node.textContent ?? "").trim().toLowerCase());
       records.push({ kind: "news", id: url, title, url, publishedAt, author,
-        topics: [categories.includes("dc bureau") ? "national" : "louisiana", "discovery"],
-        format: categories.includes("commentary") || categories.includes("opinion") ? "opinion" : "unclassified" });
+        topics: isExtra(id) ? [extraFeeds[id].topic, "discovery"] : [categories.includes("dc bureau") ? "national" : "louisiana", "discovery"],
+        format: id === "mit-ai" ? "institutional-update" : categories.includes("commentary") || categories.includes("opinion") ? "opinion" : "unclassified" });
     } catch { /* An incomplete item is omitted, never guessed from its article body. */ }
   }
   if (items.length && !records.length) throw Error("no-valid-news");
@@ -83,7 +83,7 @@ function parseAthletics(body: string): DailyEvent[] {
 }
 export function parseDailyFeed(id: DailySourceId, body: string, now: number): DailyRecord[] {
   if (new TextEncoder().encode(body).length > DAILY_BODY_BYTES || !Number.isFinite(now)) throw Error("invalid-input");
-  const records: DailyRecord[] = id === "ruston-athletics" ? parseAthletics(body) : id === "illuminator-daily" ? parseIlluminator(body, now)
+  const records: DailyRecord[] = id === "ruston-athletics" ? parseAthletics(body) : id !== "nasa-daily" ? parseNews(id, body, now)
     : parseNasaFeed(body, now).candidates.map(item => ({ kind: "news", id: item.url, title: item.title, url: item.url,
       publishedAt: item.publishedAt, author: item.author, topics: ["science", "discovery"], format: "institutional-update" }));
   const seen = new Map<string, DailyRecord>();
@@ -95,5 +95,5 @@ export function parseDailyFeed(id: DailySourceId, body: string, now: number): Da
   return [...seen.values()].filter(item => item.kind === "news" ? now - Date.parse(item.publishedAt) < 7 * 86_400_000
     : Date.parse(item.endsAt ?? item.startsAt) > now - 86_400_000 && Date.parse(item.startsAt) < now + 60 * 86_400_000)
     .sort((a, b) => a.kind === "news" && b.kind === "news" ? Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
-      : a.kind === "event" && b.kind === "event" ? Date.parse(a.startsAt) - Date.parse(b.startsAt) : 0).slice(0, DAILY_ITEMS_PER_SOURCE);
+      : a.kind === "event" && b.kind === "event" ? Date.parse(a.startsAt) - Date.parse(b.startsAt) : 0).slice(0, isExtra(id) ? 8 : DAILY_ITEMS_PER_SOURCE);
 }

@@ -23,6 +23,7 @@ async function PublishedDiscover({ searchParams }: Pick<PageProps<"/discover">, 
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) redirect("/login?next=%2Fdiscover");
   const { view, issue } = await searchParams;
+  if (view === "saved") return <EditionReader key={data.user.id} userId={data.user.id} archive={false} saved />;
   if (view !== "browse") {
     const archive = view === "archive";
     const date = Array.isArray(issue) ? "" : issue;

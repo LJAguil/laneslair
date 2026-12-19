@@ -9,12 +9,13 @@ export interface DailyPreferences {
   shortcuts: Shortcut[]; hidden: Section[];
   vesperHiddenToday: boolean;
   vesperStill: boolean;
+  vesperAnimate: boolean;
   vesperPlain: boolean;
 }
 export const defaultPreferences = (today: string): DailyPreferences => ({
   day: today, optional: [], week: addDays(weekStart(today), 7), priorities: [],
   shortcuts: ["inbox", "journal", "casebook"], hidden: [],
-  vesperHiddenToday: false, vesperStill: false, vesperPlain: false,
+  vesperHiddenToday: false, vesperStill: false, vesperAnimate: false, vesperPlain: false,
 });
 const ids = (value: unknown, max: number) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && /^[\w-]{1,100}$/.test(id)))].slice(0, max) : [];
 export function parsePreferences(value: unknown, today: string): DailyPreferences {
@@ -26,6 +27,7 @@ export function parsePreferences(value: unknown, today: string): DailyPreference
     shortcuts: Array.isArray(raw.shortcuts) ? shortcuts.filter(id => raw.shortcuts!.includes(id)) : base.shortcuts,
     vesperHiddenToday: raw.day === today && raw.vesperHiddenToday === true,
     vesperStill: raw.vesperStill === true,
+    vesperAnimate: raw.vesperStill !== true && raw.vesperAnimate === true,
     vesperPlain: raw.vesperPlain === true,
     hidden: Array.isArray(raw.hidden) ? sections.filter(id => raw.hidden!.includes(id)) : [] };
 }

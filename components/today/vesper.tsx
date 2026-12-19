@@ -55,7 +55,7 @@ export function Vesper({ today, now, discover }: { today: string; now: number; d
         </div>
         <button className="vesper-portrait justify-self-center rounded-full sm:row-span-2" aria-label="Open Vesper" aria-haspopup="dialog"
           type="button" onClick={() => setPanel("menu")}>
-          <VesperOrb still={value.vesperStill} />
+          <VesperOrb still={value.vesperStill} animate={value.vesperAnimate} />
         </button>
         {!value.vesperPlain && <p className="col-span-2 mt-1 mb-2 max-w-xl text-sm text-fg/85 sm:col-span-1 sm:self-start sm:text-[15px]">{period.aside}</p>}
         <button type="button" className="absolute top-0 right-0 grid size-11 place-items-center text-muted hover:text-fg"
@@ -78,7 +78,7 @@ export function Vesper({ today, now, discover }: { today: string; now: number; d
       <Dialog open={panel !== null} title={panel === "music" ? "Play the night sky" : "Vesper"} onClose={close}>
         {panel === "music" ? <StarSketch /> : <>
           <div className="flex items-center gap-3">
-            <div className="w-24 shrink-0"><VesperOrb still={value.vesperStill} /></div>
+            <div className="vesper-preview w-24 shrink-0" data-period={period.name}><VesperOrb still={value.vesperStill} animate={value.vesperAnimate} /></div>
             <p className="text-lg leading-snug">What do you have room for {period.name === "night" ? "tonight" : "today"}?</p>
           </div>
           <div className="mt-3 grid divide-y divide-line text-sm">
@@ -90,8 +90,19 @@ export function Vesper({ today, now, discover }: { today: string; now: number; d
             <legend className="pr-3 text-xs font-semibold tracking-wide text-muted">Preferences</legend>
             <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={!value.vesperPlain}
               onChange={e => update({ vesperPlain: !e.target.checked })} /> Add a little commentary</label>
-            <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={!value.vesperStill}
-              onChange={e => update({ vesperStill: !e.target.checked })} /> Animate when my device allows it</label>
+            <label className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+              Orb motion
+              <select className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base text-fg"
+                value={value.vesperStill ? "still" : value.vesperAnimate ? "on" : "auto"}
+                onChange={e => update({ vesperStill: e.target.value === "still", vesperAnimate: e.target.value === "on" })}>
+                <option value="auto">Follow device</option>
+                <option value="on">Animate</option>
+                <option value="still">Still</option>
+              </select>
+            </label>
+            {!value.vesperStill && <p className="vesper-reduced-note mt-2 text-xs text-muted">{value.vesperAnimate
+              ? "Only the orb animates while reduced motion is on."
+              : "Your device requests reduced motion. Choose Animate to move just the orb."}</p>}
           </fieldset>
           <p className="mt-3 text-xs leading-relaxed text-muted">
             {ready ? durable ? "Saved for this account in this browser." : "Changes last for this session." : "Checking preferences."}
