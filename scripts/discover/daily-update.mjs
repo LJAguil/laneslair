@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import ts from "typescript";
-import { readStore, writeStore } from "./daily-store.mjs";
+import { readStore, writeStore, readFront } from "./daily-store.mjs";
 import { dailyAuthority, assertPilotStore, assertManualBaseline } from "./daily-authority.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url)), output = path.join(root, "build/discover-daily");
@@ -17,7 +17,7 @@ if (process.argv.length !== 3 || !["prepare", "fetch", "sample", "--help"].inclu
     const authority = mode === "sample" ? null : dailyAuthority(process.env);
     const modules = path.join(output, "modules"); await mkdir(modules, { recursive: true });
     await writeFile(path.join(modules, "package.json"), '{"type":"commonjs"}');
-    for (const name of ["daily/policy", "daily/parsers", "daily/snapshot", "daily/transport", "feeds/nasa", "feeds/policy"]) {
+    for (const name of ["editions", "daily/paper", "daily/policy", "daily/parsers", "daily/snapshot", "daily/transport", "feeds/nasa", "feeds/policy"]) {
       const target = path.join(modules, `${name}.js`); await mkdir(path.dirname(target), { recursive: true });
       const source = await readFile(path.join(root, "lib/discover", `${name}.ts`), "utf8");
       await writeFile(target, ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText);
@@ -25,6 +25,8 @@ if (process.argv.length !== 3 || !["prepare", "fetch", "sample", "--help"].inclu
     const require = createRequire(import.meta.url);
     const { emptyDailySnapshot, bootstrapDailySnapshot, decodeDailySnapshot, reserveDaily } = require(path.join(modules, "daily/snapshot.js"));
     const { completeDaily } = require(path.join(modules, "daily/transport.js"));
+    const { publishPaper, decodeFront } = require(path.join(modules, "daily/paper.js"));
+    const { editionDay } = require(path.join(modules, "editions.js"));
     const statePath = path.join(output, "reservation.json");
     if (mode === "prepare") {
       const stored = await readStore(), now = Date.now();
@@ -42,9 +44,14 @@ if (process.argv.length !== 3 || !["prepare", "fetch", "sample", "--help"].inclu
       if (!stored.text || stored.head !== reservation.head || stored.text !== JSON.stringify(reservation.snapshot)) throw Error("reservation-not-durable");
       if (reservation.ids.length) {
         const snapshot = await completeDaily({ snapshot: decodeDailySnapshot(stored.text, Date.now()), ids: reservation.ids, at: reservation.at, fetcher: fetch, now: Date.now });
-        await writeStore(JSON.stringify(snapshot), reservation.head);
+        const today = editionDay(Date.parse(snapshot.updatedAt));
+        const previous = await readFront(reservation.head);
+        const front = publishPaper(snapshot, previous === null ? null : decodeFront(previous, today));
+        if (front) decodeFront(JSON.stringify(front), today);
+        await writeStore(JSON.stringify(snapshot), reservation.head, front);
+        process.stdout.write(front ? `Published ${front.latest.label} for ${today}.\n` : "Kept existing editions.\n");
         for (const source of snapshot.sources) process.stdout.write(`- ${source.id}: ${source.error ?? "updated"}; ${source.items.length} metadata items; last successful check: ${source.checkedAt ?? "none"}\n`);
-        if (snapshot.sources.some(source => source.error !== null)) process.exitCode = 1;
+        if (snapshot.sources.every(source => source.error !== null || !source.checkedAt)) process.exitCode = 1;
       } else process.stdout.write("Already checked today or waiting for a source cooldown; no publisher requests. Previous data retained.\n");
     } else {
       const now = Date.parse("2026-11-20T12:00:00Z"), reservation = reserveDaily(emptyDailySnapshot(now), now);

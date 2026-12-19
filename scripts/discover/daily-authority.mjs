@@ -4,7 +4,9 @@ export function dailyAuthority(env) {
       env.GITHUB_REF !== "refs/heads/main" || env.DISCOVER_REPOSITORY_PRIVATE !== "false") {
     throw Error("daily-workflow-disabled");
   }
-  if (env.GITHUB_EVENT_NAME === "schedule" && env.DISCOVER_DAILY_ENABLED === "true") return "scheduled";
+  if (env.DISCOVER_DAILY_ENABLED === "true" &&
+      (env.GITHUB_EVENT_NAME === "schedule" || env.GITHUB_EVENT_NAME === "push" ||
+       (env.GITHUB_EVENT_NAME === "workflow_dispatch" && env.DISCOVER_RUN_MODE === "publish-daily"))) return "scheduled";
   if (env.GITHUB_EVENT_NAME === "workflow_dispatch" && env.DISCOVER_RUN_MODE === "controlled-pilot" &&
       env.DISCOVER_DAILY_ENABLED !== "true") return "pilot";
   if (env.GITHUB_EVENT_NAME === "workflow_dispatch" && env.DISCOVER_RUN_MODE === "refresh-now" &&

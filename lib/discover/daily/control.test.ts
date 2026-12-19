@@ -21,6 +21,13 @@ describe("first data-only pilot authority", () => {
       expect(() => dailyAuthority({ ...base, DISCOVER_RUN_MODE: mode, DISCOVER_DAILY_ENABLED: "true" })).toThrow();
     }
   });
+  it("permits the launch push and daily button only with publishing enabled", () => {
+    for (const event of ["push", "workflow_dispatch"]) {
+      const publish = { ...base, GITHUB_EVENT_NAME: event, DISCOVER_RUN_MODE: "publish-daily" };
+      expect(() => dailyAuthority(publish)).toThrow();
+      expect(dailyAuthority({ ...publish, DISCOVER_DAILY_ENABLED: "true" })).toBe("scheduled");
+    }
+  });
   it("refuses forks, private repositories, other refs and event types", () => {
     for (const override of [
       { GITHUB_ACTIONS: "false" }, { GITHUB_REPOSITORY: "invented/fork" },

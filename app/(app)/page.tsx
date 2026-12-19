@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { TodayView } from "@/components/today/today-view";
 import { DiscoverPreview } from "@/components/today/discover-preview";
 import { publishedDiscoverCatalog } from "@/lib/discover/feeds/published";
+import { readNewspaper } from "@/lib/discover/daily/server";
+import { editionDay, editionHighlight } from "@/lib/discover/editions";
 import { discoverSources } from "@/lib/discover/sources";
 import { selectTodayPick } from "@/lib/discover/today-pick";
 
@@ -25,6 +27,10 @@ async function PublishedPick() {
 
 async function readTodayPick() {
   try {
+    const now = Date.now();
+    if (editionHighlight(now)) return { pick: null };
+    const { daily } = await readNewspaper();
+    if (daily && daily.date === editionDay(now)) return { pick: null, daily };
     const { items, updates } = await publishedDiscoverCatalog();
     const pick = selectTodayPick(items, discoverSources, Date.now());
     return { pick, unavailable: updates.enabled && !updates.available };

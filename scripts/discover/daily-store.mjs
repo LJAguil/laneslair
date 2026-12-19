@@ -23,11 +23,32 @@ export async function readStore() {
   if (!file || file.encoding !== "base64" || file.size > 200_000) throw Error("invalid-data-store");
   return { head, text: Buffer.from(file.content, "base64").toString("utf8") };
 }
-export async function writeStore(text, expectedHead) {
+export async function readFront(head) {
+  if (!head) return null;
+  const file = await api(`contents/front.json?ref=${head}`);
+  if (!file) return null;
+  if (file.encoding !== "base64" || file.size > 900_000) throw Error("invalid-front");
+  return Buffer.from(file.content, "base64").toString("utf8");
+}
+
+/** @param {import("../../lib/discover/daily/paper").Front | null} [front] */
+export async function writeStore(text, expectedHead, front = null) {
   if (Buffer.byteLength(text) > 200_000) throw Error("snapshot-too-large");
   const current = await api(`git/ref/heads/${branch}`);
   if ((current?.object.sha ?? null) !== expectedHead) throw Error("data-store-conflict");
-  const tree = await api("git/trees", "POST", { tree: [
+  // Inherit the previous tree even on a reservation so earlier issues stay reachable.
+  const base = expectedHead ? (await api(`git/commits/${expectedHead}`))?.tree?.sha : undefined;
+  if (expectedHead && !base) throw Error("missing-data-tree");
+  const papers = [];
+  if (front) {
+    const content = JSON.stringify(front), issue = JSON.stringify(front.latest);
+    if (Buffer.byteLength(content) > 900_000 || Buffer.byteLength(issue) > 48_000 ||
+        !/^\d{4}-\d\d-\d\d$/.test(front.latest.date)) throw Error("invalid-paper");
+    papers.push({ path: "front.json", mode: "100644", type: "blob", content },
+      { path: `issues/${front.latest.date}.json`, mode: "100644", type: "blob", content: issue });
+  }
+  const tree = await api("git/trees", "POST", { base_tree: base, tree: [
+    ...papers,
     { path: "catalog.json", mode: "100644", type: "blob", content: text },
     { path: "vercel.json", mode: "100644", type: "blob", content: '{"git":{"deploymentEnabled":false}}\n' },
   ] });

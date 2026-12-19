@@ -1,14 +1,19 @@
 name: Refresh Discover
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/discover-daily.yml']
   schedule:
-    - cron: '17 11 * * *'
+    - cron: '17 5 * * *'
+      timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Refresh saved feeds; first-time setup uses controlled-pilot'
+        description: 'Publish today or inspect. Legacy pilot modes require the schedule paused.'
         type: choice
-        default: refresh-now
+        default: publish-daily
         options:
+          - publish-daily
           - inspect-only
           - controlled-pilot
           - refresh-now
@@ -19,19 +24,19 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
-    # A first manual pilot does not enable the recurring schedule or production reader.
+    # Run on the launch push and each morning. Set the repository variable to false to pause.
     if: >-
       github.repository == 'LJAguil/laneslair' &&
       github.event.repository.private == false &&
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'schedule' && vars.DISCOVER_DAILY_ENABLED == 'true') ||
-       (github.event_name == 'workflow_dispatch' && (inputs.mode == 'controlled-pilot' || inputs.mode == 'refresh-now') && vars.DISCOVER_DAILY_ENABLED != 'true'))
+      (((github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish-daily')) && vars.DISCOVER_DAILY_ENABLED != 'false') ||
+       (github.event_name == 'workflow_dispatch' && (inputs.mode == 'controlled-pilot' || inputs.mode == 'refresh-now') && vars.DISCOVER_DAILY_ENABLED == 'false'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     env:
-      DISCOVER_DAILY_ENABLED: ${{ vars.DISCOVER_DAILY_ENABLED }}
+      DISCOVER_DAILY_ENABLED: ${{ vars.DISCOVER_DAILY_ENABLED != 'false' }}
       DISCOVER_RUN_MODE: ${{ inputs.mode }}
       DISCOVER_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
     steps:

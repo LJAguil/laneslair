@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUp, ArrowUpRight, BookOpen, BookmarkPlus, Newspaper, Sparkles } from "lucide-react";
 import { formatLongDate } from "@/lib/dates";
 import { editionDay, editionHref, publishedEditions, type Brief, type Edition } from "@/lib/discover/editions";
+import type { IssueSummary } from "@/lib/discover/daily/paper";
 import { safeLink } from "@/lib/discover/presentation";
 import type { DiscoverTitle } from "@/lib/discover/types";
 import { useAppState } from "@/lib/store/app-store";
@@ -26,35 +27,43 @@ export function EditionNav({ mode }: { mode: Mode }) {
   </nav>;
 }
 
-export function EditionReader({ userId, archive, issue }: { userId: string; archive: boolean; issue?: string }) {
+type PaperProps = { archive: boolean; issue?: string; daily?: Edition; index?: IssueSummary[]; offline?: boolean };
+export function EditionReader({ userId, ...props }: PaperProps & { userId: string }) {
   const { now } = useAppState();
   return <DiscoverEntertainmentBridge userId={userId}>
-    {add => <EditionPage now={now} archive={archive} issue={issue} onAdd={add} />}
+    {add => <EditionPage now={now} {...props} onAdd={add} />}
   </DiscoverEntertainmentBridge>;
 }
 
-export function EditionPage({ now, archive, issue, onAdd }: { now: number; archive: boolean; issue?: string; onAdd?: AddTitle }) {
-  const issues = publishedEditions(now);
-  const paper = issue === undefined ? issues[0] : issues.find(i => i.date === issue);
+export function EditionPage({ now, archive, issue, onAdd, daily, index = [], offline }: PaperProps & { now: number; onAdd?: AddTitle }) {
   const today = editionDay(now);
+  const manual = publishedEditions(now);
+  const allowed = (entry: { date: string }) => entry.date <= today && !manual.some(e => e.date === entry.date);
+  const issues = daily && allowed(daily) ? [...manual, daily].sort((a,b) => b.date.localeCompare(a.date)) : manual;
+  const paper = issue === undefined ? issues[0] : issues.find(i => i.date === issue);
+  const rows = archive ? [
+    ...manual.map(e => ({ date: e.date, label: e.label, title: e.stories[0].title, count: e.stories.length })),
+    ...index.filter(allowed),
+  ].sort((a,b) => b.date.localeCompare(a.date)) : [];
   return <div id="paper-top" className="gazette mx-auto max-w-4xl scroll-mt-24">
     <EditionNav mode={archive ? "archive" : "paper"} />
+    {offline && <p role="status" className="mb-4 text-sm text-muted">Daily issues are unavailable right now. The hand-edited editions are still here.</p>}
     {archive ? <>
       <header className="border-y border-line py-6">
         <p className="paper-kicker">Discover</p>
         <h1 className="mt-2 font-serif text-4xl tracking-tight">The archive</h1>
         <p className="mt-3 text-sm text-muted">Each issue keeps its original stories and order. Dates and times are Central.</p>
       </header>
-      {issues.map(entry => <Link key={entry.date} href={editionHref(entry.date)} className="group flex items-center gap-4 border-b border-line py-6">
+      {rows.map(entry => <Link key={entry.date} href={editionHref(entry.date)} className="group flex items-center gap-4 border-b border-line py-6">
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted"><time dateTime={entry.date}>{formatLongDate(entry.date)}</time> · {entry.stories.length} stories</p>
-          <h2 className="mt-2 font-serif text-2xl leading-tight group-hover:underline">{entry.stories[0].title}</h2>
+          <p className="text-sm text-muted"><time dateTime={entry.date}>{formatLongDate(entry.date)}</time> · {entry.count} {entry.count === 1 ? "story" : "stories"}</p>
+          <h2 className="mt-2 font-serif text-2xl leading-tight group-hover:underline">{entry.title}</h2>
           <p className="mt-2 text-xs text-accent-strong">{entry.label}</p>
         </div>
         <ArrowRight className="size-5 shrink-0" aria-hidden />
       </Link>)}
-      {!issues.length && <p className="my-6">No issues have been published yet.</p>}
-    </> : paper ? <Paper paper={paper} today={today} now={now} onAdd={onAdd} /> :
+      {!rows.length && <p className="my-6">No issues have been published yet.</p>}
+    </> : paper ? <Paper paper={paper} automatic={daily === paper} today={today} now={now} onAdd={onAdd} /> :
       <section className="my-8 space-y-4">
         <h1 className="font-serif text-3xl">This issue isn’t available.</h1>
         <Link className="text-accent-strong underline" href="/discover?view=archive">See published issues</Link>
@@ -62,7 +71,7 @@ export function EditionPage({ now, archive, issue, onAdd }: { now: number; archi
   </div>;
 }
 
-function Paper({ paper, today, now, onAdd }: { paper: Edition; today: string; now: number; onAdd?: AddTitle }) {
+function Paper({ paper, today, now, onAdd, automatic }: { paper: Edition; automatic: boolean; today: string; now: number; onAdd?: AddTitle }) {
   const minutes = Math.max(1, Math.ceil(paper.stories.reduce((count, story) =>
     count + [story.title, story.body, story.note].join(" ").trim().split(/\s+/).length, 0) / 180));
   const isToday = today === paper.date;
@@ -70,7 +79,7 @@ function Paper({ paper, today, now, onAdd }: { paper: Edition; today: string; no
     <header className="border-t border-line">
       <div className="flex flex-wrap items-center justify-between gap-1 border-b border-line py-2 text-xs text-muted">
         <time dateTime={paper.date}>{formatLongDate(paper.date)}</time>
-        <span>{paper.stories.length} stories · {minutes} min read</span>
+        <span>{paper.stories.length} {paper.stories.length === 1 ? "story" : "stories"} · {minutes} min read</span>
       </div>
       <div className="paper-mast">
         <div className="relative z-10">
@@ -92,7 +101,7 @@ function Paper({ paper, today, now, onAdd }: { paper: Edition; today: string; no
     </div>
     <footer className="space-y-3 border-t border-line py-6">
       <p className="paper-kicker">End of the issue</p>
-      <p className="text-sm text-muted">Hand-edited in Ruston time. New issues appear when published. Browse lists separately checked events, news and deals.</p>
+      <p className="text-sm text-muted">{automatic ? "Assembled automatically from public feeds. Follow the source links for full reporting. Times are Central." : "Hand-edited in Ruston time. Browse lists separately checked events, news and deals."}</p>
       <div className="flex flex-wrap gap-x-6 text-sm text-accent-strong">
         <Link href="/discover?view=archive" className="inline-flex min-h-11 items-center gap-2 hover:underline"><Newspaper className="size-4" aria-hidden /> All issues</Link>
         <a href="#paper-top" className="inline-flex min-h-11 items-center gap-2 hover:underline">Back to top <ArrowUp className="size-4" aria-hidden /></a>
@@ -102,10 +111,10 @@ function Paper({ paper, today, now, onAdd }: { paper: Edition; today: string; no
 }
 
 function Story({ story, index, now, onAdd }: { story: Brief; index: number; now: number; onAdd?: AddTitle }) {
-  const url = safeLink(story.url);
+  const url = story.url ? safeLink(story.url) : null;
   const pick = story.entertainment;
   const started = story.startsAt && now >= Date.parse(story.startsAt);
-  return <article id={story.id} className="min-w-0 scroll-mt-24 py-6">
+  return <article id={story.id} className="min-w-0 scroll-mt-24 py-6 [overflow-wrap:anywhere]">
     <p className="paper-kicker">{String(index + 1).padStart(2,"0")} &nbsp; / &nbsp; {story.section}</p>
     <h2 className="mt-2 font-serif text-[1.65rem] leading-[1.12] tracking-tight">{story.title}</h2>
     <p className="mt-3 text-[15px] leading-7 text-fg/90">{story.body}</p>

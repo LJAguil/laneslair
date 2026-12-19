@@ -20,7 +20,7 @@ export async function publishedDiscoverCatalog(): Promise<BundledCatalog & { upd
   await io();
   const now = Date.now();
   const baseline = loadBundledCatalog({ curated: candidateCatalog, sources: discoverSources, selection: publishedFeed, now });
-  const daily = await readDailyCatalog({ enabled: process.env.DISCOVER_DAILY_ENABLED === "true", read: readDailyData, now: Date.now });
+  const daily = await readDailyCatalog({ enabled: process.env.DISCOVER_DAILY_ENABLED !== "false", read: readDailyData, now: Date.now });
   // A successfully stored daily NASA representation supersedes the historical feed
   // snapshot, including an authoritative empty response. Curated records stay intact.
   return { ...baseline, items: mergeDailyItems(baseline.items, daily), updates: daily.updates };

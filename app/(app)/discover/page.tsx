@@ -5,6 +5,7 @@ import { DiscoverView } from "@/components/discover/discover-view";
 import { publishedDiscoverCatalog } from "@/lib/discover/feeds/published";
 import { candidateCurationNote } from "@/lib/discover/candidate";
 import { createClient } from "@/lib/supabase/server";
+import { readNewspaper } from "@/lib/discover/daily/server";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Discover" };
@@ -23,8 +24,10 @@ async function PublishedDiscover({ searchParams }: Pick<PageProps<"/discover">, 
   if (error || !data.user) redirect("/login?next=%2Fdiscover");
   const { view, issue } = await searchParams;
   if (view !== "browse") {
-    return <EditionReader key={data.user.id} userId={data.user.id} archive={view === "archive"}
-      issue={Array.isArray(issue) ? "" : issue} />;
+    const archive = view === "archive";
+    const date = Array.isArray(issue) ? "" : issue;
+    const paper = await readNewspaper(date, archive);
+    return <EditionReader key={data.user.id} userId={data.user.id} archive={archive} issue={date} {...paper} />;
   }
   const catalog = await publishedDiscoverCatalog();
   return <><EditionNav mode="browse" /><DiscoverView key={data.user.id} userId={data.user.id} items={catalog.items} feed={catalog.feed} updates={catalog.updates} curationNote={candidateCurationNote} /></>;

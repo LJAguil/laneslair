@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { editionDay, editionHref, type Edition } from "@/lib/discover/editions";
 import { ExternalLink, Music2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { assessItem } from "@/lib/discover/catalog";
@@ -9,9 +11,21 @@ import type { TodayPick } from "@/lib/discover/today-pick";
 import { Dialog } from "@/components/ui/dialog";
 import { StarSketch } from "./star-sketch";
 
-export function DiscoverPreview({ pick, unavailable = false }: { pick: TodayPick | null; unavailable?: boolean }) {
+export function DiscoverPreview({ pick, unavailable = false, daily }: { pick: TodayPick | null; unavailable?: boolean; daily?: Edition }) {
+  if (daily) return <DailyPreview paper={daily} />;
   if (!pick) return <Evergreen unavailable={unavailable} />;
   return <CurrentPick pick={pick} />;
+}
+
+function DailyPreview({ paper }: { paper: Edition }) {
+  const now = useSyncExternalStore(subscribeDiscoverClock, discoverClockSnapshot, discoverServerClockSnapshot);
+  if (now === null) return <p className="text-sm text-muted">Checking the edition.</p>;
+  const lead = paper.stories.find(story => !story.startsAt || Date.parse(story.startsAt) > now);
+  if (!lead || editionDay(now) !== paper.date) return <Evergreen />;
+  return <Link className="block py-1 hover:underline [overflow-wrap:anywhere]" href={editionHref(paper.date)}>
+    <span className="block text-xs text-muted">Today’s edition · {paper.stories.length} {paper.stories.length === 1 ? "story" : "stories"}</span>
+    <span className="mt-1 block text-[15px] font-medium">{lead.title}</span>
+  </Link>;
 }
 
 function CurrentPick({ pick: { item, source } }: { pick: TodayPick }) {
