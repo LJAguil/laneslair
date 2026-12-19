@@ -41,7 +41,7 @@ export function VesperOrb({ still }: { still: boolean }) {
           <stop offset="1" stopColor="var(--light)" />
         </linearGradient>
       </defs>
-      <circle r="101" fill={`url(#${id}-glow)`} />
+      <circle className="vesper-glow" r="101" fill={`url(#${id}-glow)`} />
       <g fill="none" stroke={`url(#${id}-silk)`}>
         <g className="vesper-spin">
           <path d={rings} strokeWidth=".55" opacity=".65" />

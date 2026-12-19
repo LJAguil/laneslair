@@ -18,6 +18,14 @@ const row:HabitRow={id:ID,user_id:USER,name:"Water",description:"",frequency:"da
 const calls=(method:string) => db.calls.filter((c) => c.method === method).map((c) => c.args);
 beforeEach(() => { db.calls=[]; db.results=[{data:row,error:null}]; });
 describe("habit data access",() => {
+  it("switches an existing habit to just tracking without changing saved records",async () => {
+    const habit=habitFromRows(row,[{habit_id:ID,completed_on:"2026-11-07",amount:3,target:8}]);
+    db.results=[{data:{...row,track_only:true,streak_enabled:false},error:null}];
+    const saved=await updateHabit(USER,habit,{...input,trackOnly:true});
+    expect(calls("update")[0][0]).toMatchObject({track_only:true,streak_enabled:false,daily_target:8});
+    expect(saved.trackOnly).toBe(true);
+    expect(saved.days).toEqual(habit.days);
+  });
   it("validates positive targets, units and weekly counts, and normalizes check-in defaults",() => {
     expect(buildHabitFields({...input,name:" Water ",description:"  "})).toMatchObject({name:"Water",description:"",daily_target:8,streak_enabled:true});
     expect(buildHabitFields({...input,trackingType:"check",dailyTarget:0,unit:""})).toMatchObject({daily_target:1,unit:"check-in"});

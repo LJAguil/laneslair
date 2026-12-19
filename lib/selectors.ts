@@ -84,7 +84,7 @@ export function projectProgress(project: Project, tasks: Task[]) {
 export { habitStreakValue as habitStreak } from "./habits";
 
 export const isCheckedIn = (habit: Habit, date: ISODate) =>
-  habit.checkIns.includes(date);
+  habit.trackOnly ? (habit.days[date]?.amount ?? 0) > 0 : habit.checkIns.includes(date);
 
 export function goalPercent(goal: Goal): number {
   return goal.target > 0 && Number.isFinite(goal.target) && Number.isFinite(goal.current)
@@ -101,6 +101,6 @@ export function weeklyActivity(tasks: Task[], habits: Habit[], today: ISODate): 
   return lastNDays(7, today).map((date) => ({
     date,
     tasksCompleted: tasks.filter((t) => isDone(t) && t.completedAt?.startsWith(date)).length,
-    habitCheckIns: habits.filter((h) => h.checkIns.includes(date)).length,
+    habitCheckIns: habits.filter((h) => isCheckedIn(h, date)).length,
   }));
 }

@@ -23,11 +23,21 @@
   mask-image: radial-gradient(ellipse 40% 54% at 80% 34%, black, transparent);
 }
 .vesper-portrait { width: clamp(5rem, 23vw, 11rem); }
-.vesper-orb { display: block; width: 100%; overflow: visible; }
+.vesper-orb { display: block; width: 100%; aspect-ratio: 1; height: auto; overflow: visible; }
 .vesper-portrait:hover .vesper-orb { filter: brightness(1.2); }
-@media (prefers-reduced-motion: no-preference) {
+/* Keep the silhouette stationary on touch screens. Only the light breathes. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px),
+       (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  .vesper-orb[data-still="false"] .vesper-glow {
+    animation: vesper-breathe 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes vesper-breathe { from { opacity: .48; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) and (pointer: fine) {
   .vesper-orb[data-still="false"] .vesper-spin {
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 50% 50%;
     animation: vesper-turn 42s linear infinite;
   }
   .vesper-orb[data-still="false"] .vesper-reverse {

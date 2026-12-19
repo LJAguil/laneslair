@@ -6,19 +6,19 @@ export interface HabitRow {
   id: string; user_id: string; name: string; description: string;
   frequency: HabitFrequency; target_per_week: number; is_active: boolean;
   tracking_type: HabitTracking; daily_target: number; unit: string;
-  streak_enabled: boolean; color: AccentColor; created_at: string;
+  track_only?: boolean; streak_enabled: boolean; color: AccentColor; created_at: string;
 }
 export interface HabitLogRow {
   habit_id: string; completed_on: ISODate; amount: number; target: number;
 }
 export interface HabitInput {
   name: string; description: string; frequency: HabitFrequency; targetPerWeek: number;
-  trackingType: HabitTracking; dailyTarget: number; unit: string; streakEnabled: boolean; color: AccentColor;
+  trackOnly?: boolean; trackingType: HabitTracking; dailyTarget: number; unit: string; streakEnabled: boolean; color: AccentColor;
 }
 export interface HabitProgressRequest {
   id: string; habitId: string; date: ISODate; mode: "add" | "set"; value: number;
 }
-const COLUMNS = "id,user_id,name,description,frequency,target_per_week,is_active,tracking_type,daily_target,unit,streak_enabled,color,created_at";
+const COLUMNS = "id,user_id,name,description,frequency,target_per_week,is_active,tracking_type,daily_target,unit,track_only,streak_enabled,color,created_at";
 const COLORS = ["violet", "blue", "emerald", "amber", "rose", "cyan"];
 const PAGE_SIZE = 1000;
 
@@ -34,7 +34,7 @@ export function habitFromRows(row: HabitRow, logs: HabitLogRow[]): Habit {
   return {
     id: row.id, name: row.name, description: row.description, frequency: row.frequency,
     targetPerWeek: row.target_per_week, isActive: row.is_active, trackingType: row.tracking_type,
-    dailyTarget: Number(row.daily_target), unit: row.unit, streakEnabled: row.streak_enabled,
+    trackOnly: row.track_only === true, dailyTarget: Number(row.daily_target), unit: row.unit, streakEnabled: row.streak_enabled,
     color: row.color, createdAt: row.created_at, days,
     checkIns: Object.keys(days).filter((d) => days[d].amount >= days[d].target).sort(),
   };
@@ -51,7 +51,7 @@ export function buildHabitFields(input: HabitInput) {
   if (!Number.isInteger(weekly) || weekly < 1 || weekly > 7) throw new TaskDataError("Choose between 1 and 7 days per week.");
   return {
     name, description: input.description.trim(), frequency: input.frequency, target_per_week: weekly,
-    tracking_type: input.trackingType, daily_target: target, unit, streak_enabled: input.streakEnabled, color: input.color,
+    tracking_type: input.trackingType, daily_target: target, unit, track_only: !!input.trackOnly, streak_enabled: input.trackOnly ? false : input.streakEnabled, color: input.color,
   };
 }
 
@@ -83,7 +83,7 @@ export async function createHabit(userId: string, id: string, input: HabitInput)
     const saved = await createClient().from("habits").select(COLUMNS).eq("id", id).eq("user_id", userId).single();
     if (saved.error) fail("recover the habit", saved.error);
     const row = saved.data as HabitRow;
-    if (Object.entries(fields).some(([key, value]) => row[key as keyof HabitRow] !== value)) throw new TaskDataError("An earlier version was already saved. Close this form and edit that habit to keep these changes.");
+    if (Object.entries(fields).some(([key, value]) => (key === 'track_only' ? !!row.track_only : row[key as keyof HabitRow]) !== value)) throw new TaskDataError("An earlier version was already saved. Close this form and edit that habit to keep these changes.");
     return habitFromRows(row, []);
   }
   if (error) fail("create the habit", error);

@@ -48,7 +48,7 @@ export function upcomingReminders({rules,preferences,tasks,habits,projects,now}:
         if(instant===null||instant<now||instant>now+86400000||duringQuietHours(instant,preferences))continue;
         if(habit){
           const progress=habitDay(habit,day);
-          if(progress.amount>=progress.target||(habit.frequency!=="daily"&&habitWeekCount(habit,day)>=habit.targetPerWeek))continue;
+          if(habit.trackOnly ? progress.amount > 0 : progress.amount>=progress.target||(habit.frequency!=="daily"&&habitWeekCount(habit,day)>=habit.targetPerWeek))continue;
         }
         result.push({rule,instant,title:task?.title??habit!.name,kind:task?"task":"habit"});break;
       }

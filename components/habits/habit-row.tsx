@@ -47,8 +47,8 @@ export function HabitRow({ habit, showWeek = false, trackingDate, onEdit }: { ha
   }
   return <li className="min-w-0 space-y-3 py-4 first:pt-0 last:pb-0" aria-busy={busy}>
     <div className="flex items-start gap-3">
-      <div className="min-w-0 flex-1"><p className="flex items-start gap-2 break-words text-sm font-medium"><span aria-hidden="true" className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full",accentClasses[habit.color].dot)} />{habit.name}</p><p className="mt-0.5 text-xs text-subtle">{habit.frequency === "daily" ? "Every day" : `${habit.targetPerWeek} successful days per week`}{habit.frequency !== "daily" && ` · ${habitWeekCount(habit,date)} ${date === today ? "this week" : "this week by the selected date"}`}</p></div>
-      {habit.streakEnabled && <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs",streak > 0 ? "text-warning" : "text-subtle")} title={`${streak} ${streakUnit(habit)} streak`}><Flame className="h-4 w-4" aria-hidden="true" />{streak} {streakUnit(habit)}{streak === 1 ? "" : "s"}</span>}
+      <div className="min-w-0 flex-1"><p className="flex items-start gap-2 break-words text-sm font-medium"><span aria-hidden="true" className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full",accentClasses[habit.color].dot)} />{habit.name}</p><p className="mt-0.5 text-xs text-subtle">{habit.trackOnly ? "Just tracking" : habit.frequency === "daily" ? "Every day" : `${habit.targetPerWeek} successful days per week`}{!habit.trackOnly && habit.frequency !== "daily" && ` · ${habitWeekCount(habit,date)} ${date === today ? "this week" : "this week by the selected date"}`}</p></div>
+      {!habit.trackOnly && habit.streakEnabled && <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs",streak > 0 ? "text-warning" : "text-subtle")} title={`${streak} ${streakUnit(habit)} streak`}><Flame className="h-4 w-4" aria-hidden="true" />{streak} {streakUnit(habit)}{streak === 1 ? "" : "s"}</span>}
       {onEdit && <Button size="icon-sm" variant="ghost" onClick={onEdit} disabled={locked} aria-label={`Edit ${habit.name}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>}
       <ReminderButton kind="habit" id={habit.id} name={habit.name} disabled={busy||!habit.isActive} />
     </div>
@@ -56,11 +56,11 @@ export function HabitRow({ habit, showWeek = false, trackingDate, onEdit }: { ha
       {date !== today && <Button size="sm" disabled={busy || !!failed} onClick={() => setDate(null)}>Back to today</Button>}
     </div>}
     {date !== today && <p className="text-sm text-warning">Editing progress for <time dateTime={date}>{formatLongDate(date)}</time>.</p>}
-    {date !== today && !habit.days[date] && !dateError && <p className="text-sm text-muted">No log yet. This entry will use the habit’s current target.</p>}
+    {!habit.trackOnly && date !== today && !habit.days[date] && !dateError && <p className="text-sm text-muted">No log yet. This entry will use the habit’s current target.</p>}
     {dateError && <p className="text-sm text-muted">{dateError}</p>}
     {habit.trackingType === "quantity" ? <>
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm"><span className="font-semibold">{amountLabel(day.amount,habit.unit)}</span><span className="text-muted"> / {amountLabel(day.target,habit.unit)}</span></p>{checked && <span className="text-xs text-success">Target reached</span>}</div>
-      <ProgressBar value={day.amount/day.target*100} label={`${habit.name} daily progress`} barClassName={accentClasses[habit.color].bar} />
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm"><span className="font-semibold">{amountLabel(day.amount,habit.unit)}</span>{!habit.trackOnly && <span className="text-muted"> / {amountLabel(day.target,habit.unit)}</span>}</p>{!habit.trackOnly && checked && <span className="text-xs text-success">Target reached</span>}</div>
+      {!habit.trackOnly && <ProgressBar value={day.amount/day.target*100} label={`${habit.name} daily progress`} barClassName={accentClasses[habit.color].bar} />}
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0 flex-1 text-xs text-muted" htmlFor={`${id}-amount`}>Amount ({habit.unit})<Input id={`${id}-amount`} className="mt-1" type="number" inputMode="decimal" min="0.001" max="1000000" step="0.001" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={locked} /></label>
         <Button variant="ghost" size="icon" className="h-11 w-11" disabled={locked || !validAmount || day.amount === 0} onClick={() => update("add",-step)} aria-label={`Subtract ${amount} ${habit.unit} from ${habit.name}`}><Minus className="h-4 w-4" aria-hidden="true" /></Button>

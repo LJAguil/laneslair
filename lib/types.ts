@@ -60,6 +60,7 @@ export interface Habit {
   dailyTarget: number;
   unit: string;
   streakEnabled: boolean;
+  trackOnly?: boolean;
   isActive: boolean;
   createdAt: ISODateTime;
   days: Record<ISODate, HabitDay>;

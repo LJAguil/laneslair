@@ -32,6 +32,7 @@ function HabitForm({ habit, onClose, onSaving }: { habit?: Habit; onClose: () =>
   const [targetPerWeek,setTargetPerWeek] = useState(String(habit?.targetPerWeek ?? 3));
   const [target,setTarget] = useState(habit?.trackingType === "quantity" ? String(habit.dailyTarget) : "");
   const [unit,setUnit] = useState(habit?.trackingType === "quantity" ? habit.unit : "");
+  const [trackOnly, setTrackOnly] = useState(habit?.trackOnly ?? false);
   const [streak,setStreak] = useState(habit?.streakEnabled ?? true);
   const [color,setColor] = useState<AccentColor>(habit?.color ?? "violet");
   const [error,setError] = useState<string | null>(null);
@@ -44,7 +45,13 @@ function HabitForm({ habit, onClose, onSaving }: { habit?: Habit; onClose: () =>
     e.preventDefault();
     if (inFlight.current) return;
     if (!name.trim()) { setError("Give the habit a name."); return; }
-    const input = { name, description, trackingType, frequency, targetPerWeek: Number(targetPerWeek), dailyTarget: trackingType === "check" ? 1 : Number(target), unit, streakEnabled: streak, color };
+    // Keep the existing schedule and numeric target for a later switch back to goals.
+    const input = {
+      name, description, trackingType, trackOnly, unit, color, streakEnabled: !trackOnly && streak,
+      frequency: trackOnly ? habit?.frequency ?? "daily" : frequency,
+      targetPerWeek: trackOnly ? habit?.targetPerWeek ?? 7 : Number(targetPerWeek),
+      dailyTarget: trackOnly ? habit?.dailyTarget ?? 1 : Number(target),
+    };
     inFlight.current = true; setSaving(true); onSaving(true); setError(null);
     try {
       reminder.validate();
@@ -64,17 +71,27 @@ function HabitForm({ habit, onClose, onSaving }: { habit?: Habit; onClose: () =>
     <fieldset disabled={saving} className="space-y-4">
       <Field label="Name" htmlFor={`${id}-name`}><Input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="e.g. Read, stretch, or practice chess" /></Field>
       <Field label="Description" htmlFor={`${id}-description`} hint="Optional"><Textarea id={`${id}-description`} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-      <Field label="How to track it" htmlFor={`${id}-type`}><Select id={`${id}-type`} value={trackingType} disabled={hasHistory} onChange={(e) => setTrackingType(e.target.value as HabitTracking)}><option value="check">A simple check-in</option><option value="quantity">An amount toward a daily target</option></Select></Field>
+      <Field label="Purpose" htmlFor={`${id}-purpose`}>
+        <Select id={`${id}-purpose`} value={trackOnly ? "track" : "goal"} onChange={e => setTrackOnly(e.target.value === "track")}>
+          <option value="goal">Work toward a goal</option>
+          <option value="track">Just track</option>
+        </Select>
+      </Field>
+      {trackOnly && <p className="text-sm text-muted">Log whenever you like. Your history stays visible, with no targets or streaks. Switch back any time.</p>}
+      <Field label="How to track it" htmlFor={`${id}-type`}><Select id={`${id}-type`} value={trackingType} disabled={hasHistory} onChange={(e) => setTrackingType(e.target.value as HabitTracking)}><option value="check">A simple check-in</option><option value="quantity">An amount</option></Select></Field>
       {trackingType === "quantity" && <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Daily target" htmlFor={`${id}-target`} hint="Choose your own target."><Input id={`${id}-target`} type="number" inputMode="decimal" min="0.001" max="1000000" step="0.001" required value={target} onChange={(e) => setTarget(e.target.value)} /></Field>
+        {!trackOnly && <Field label="Daily target" htmlFor={`${id}-target`} hint="Choose your own target."><Input id={`${id}-target`} type="number" inputMode="decimal" min="0.001" max="1000000" step="0.001" required value={target} onChange={(e) => setTarget(e.target.value)} /></Field>}
         <Field label="Unit" htmlFor={`${id}-unit`} hint="e.g. glasses, mL, fl oz, pages, minutes"><Input id={`${id}-unit`} required maxLength={30} disabled={hasHistory} value={unit} onChange={(e) => setUnit(e.target.value)} /></Field>
       </div>}
+      {!trackOnly && <>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Schedule" htmlFor={`${id}-schedule`}><Select id={`${id}-schedule`} disabled={hasHistory} value={frequency} onChange={(e) => setFrequency(e.target.value as HabitFrequency)}><option value="daily">Every day</option><option value="weekly">Days per week</option>{frequency === "custom" && <option value="custom">Custom weekly goal</option>}</Select></Field>
         {frequency !== "daily" && <Field label="Successful days per week" htmlFor={`${id}-weekly`}><Input id={`${id}-weekly`} type="number" min="1" max="7" step="1" required disabled={hasHistory} value={targetPerWeek} onChange={(e) => setTargetPerWeek(e.target.value)} /></Field>}
       </div>
       {hasHistory && <p className="text-xs leading-relaxed text-muted">Type, units, and schedule stay fixed to protect your history. Daily target changes apply to days you haven’t logged yet; existing days keep their saved target.</p>}
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3"><input type="checkbox" checked={streak} onChange={(e) => setStreak(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-accent)]" /><span><span className="block text-sm font-medium">Show a {frequency === "daily" ? "daily" : "weekly"} streak</span><span className="text-xs text-muted">Turn it off any time. Your progress and history will still be saved.</span></span></label>
+      </>}
+      {trackOnly && hasHistory && <p className="text-xs text-muted">Type and units stay fixed to protect your history.</p>}
       <Field label="Color" htmlFor={`${id}-color`}><Select id={`${id}-color`} value={color} onChange={(e) => setColor(e.target.value as AccentColor)}>{["violet","blue","emerald","amber","rose","cyan"].map((c) => <option key={c} value={c}>{c[0].toUpperCase()+c.slice(1)}</option>)}</Select></Field>
       <ReminderFields kind="habit" value={reminder.value} onChange={reminder.onChange} status={reminder.status} error={reminder.error} onRetry={()=>void reminder.reload()} preferences={reminder.preferences} />
     </fieldset>

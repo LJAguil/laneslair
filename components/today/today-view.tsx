@@ -30,7 +30,8 @@ export function TodayView({ discover }: { discover?: ReactNode }) {
   const focusId = focus?.date === today ? focus.taskId : undefined;
   const upcoming = relevantTasks(tasks, today, focusId ?? undefined, now);
   const activeHabits=habits.filter(habit=>habit.isActive);
-  const completedHabits=activeHabits.filter(habit=>isCheckedIn(habit,today)).length;
+  const targetHabits=activeHabits.filter(habit=>!habit.trackOnly);
+  const completedHabits=targetHabits.filter(habit=>isCheckedIn(habit,today)).length;
   const captures=inboxNotes.filter(note=>captureIsUnsorted(note,journalSources)).length;
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -39,7 +40,7 @@ export function TodayView({ discover }: { discover?: ReactNode }) {
       <div className="overflow-hidden rounded-2xl border border-line bg-panel">
         <OverviewStats />
         <nav aria-label="Your day at a glance" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm text-muted">
-          <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus === "ready" ? activeHabits.length ? `${completedHabits}/${activeHabits.length} habit targets reached` : "Start a habit" : "Your habits"}</Link>
+          <Link href="/habits" className="rounded hover:text-fg hover:underline">{habitsStatus === "ready" ? targetHabits.length ? `${completedHabits}/${targetHabits.length} habit targets reached` : activeHabits.length ? "Log a habit" : "Start a habit" : "Your habits"}</Link>
           <Link href="/inbox" className="rounded hover:text-fg hover:underline">{inboxStatus==="ready"&&journalIndexStatus==="ready"?`${captures} ${captures===1?"thought":"thoughts"} to sort`:"Your Inbox"}</Link>
           <a href="#progress" className="rounded text-accent-strong hover:underline">Your progress</a>
         </nav>

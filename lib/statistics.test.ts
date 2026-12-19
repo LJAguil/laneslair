@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { habitStatistics, journalStatistics, quantityStatistics, statisticsRange, taskStatistics, type HabitStatisticsData } from "./statistics";
 const range=()=>statisticsRange("2026-11-08",7);
+it("retains tracker amounts without scoring them as goal days",()=>{
+  const mixed={...data,habits:data.habits.map(h=>({...h,trackOnly:h.id==="glass"}))};
+  expect(habitStatistics(mixed,range())).toMatchObject({recorded:5,percent:100,reached:2});
+  expect(quantityStatistics(mixed,"glass",range())).toMatchObject({total:11,recordedDays:3,reached:null});
+  expect(habitStatistics({...data,habits:data.habits.map(h=>({...h,trackOnly:true}))},range()).percent).toBeNull();
+});
 const data:HabitStatisticsData={habits:[{id:"glass",name:"Water",unit:"glasses",trackingType:"quantity",isActive:true},{id:"ml",name:"More water",unit:"mL",trackingType:"quantity",isActive:false},{id:"read",name:"Read",unit:"check-in",trackingType:"check",isActive:true}],logs:[{habitId:"glass",date:"2026-11-02",amount:8,target:8},{habitId:"glass",date:"2026-11-03",amount:3,target:10},{habitId:"glass",date:"2026-11-04",amount:0,target:8},{habitId:"ml",date:"2026-11-02",amount:500,target:500},{habitId:"read",date:"2026-11-08",amount:1,target:1}]};
 afterEach(()=>vi.unstubAllEnvs());
 describe("Statistics metrics and calendar boundaries",()=>{

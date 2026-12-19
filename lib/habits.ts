@@ -14,8 +14,8 @@ export function habitWeekCount(habit: Habit, date: ISODate): number {
 export const streakUnit = (habit: Pick<Habit, "frequency">) => habit.frequency === "daily" ? "day" : "week";
 
 /** Today/current week remains open: an uncompleted period has not broken yesterday's streak. */
-export function habitStreakValue(habit: Pick<Habit, "checkIns" | "frequency" | "targetPerWeek" | "streakEnabled">, today: ISODate): number {
-  if (!habit.streakEnabled) return 0;
+export function habitStreakValue(habit: Pick<Habit, "checkIns" | "frequency" | "targetPerWeek" | "streakEnabled" | "trackOnly">, today: ISODate): number {
+  if (habit.trackOnly || !habit.streakEnabled) return 0;
   const dates = [...new Set(habit.checkIns.filter((d) => d <= today))].sort();
   if (!dates.length) return 0;
   const checked = new Set(dates);

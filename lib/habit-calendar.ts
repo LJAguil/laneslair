@@ -2,9 +2,9 @@ import { addDays, parseISODate, toISODate } from "./dates";
 import { habitStartDate, weekStart } from "./habits";
 import type { Habit, HabitDay } from "./types";
 
-export type HistoryState="complete"|"partial"|"zero"|"no-log"|"future"|"before-creation";
+export type HistoryState="logged"|"complete"|"partial"|"zero"|"no-log"|"future"|"before-creation";
 export interface HabitHistory {habit:Habit;state:HistoryState;log:HabitDay|undefined;future:boolean;beforeCreation:boolean}
-export const historyLabels:Record<HistoryState,string>={complete:"Target reached",partial:"Partial progress",zero:"Zero recorded", "no-log":"No log",future:"Future date","before-creation":"Before creation"};
+export const historyLabels:Record<HistoryState,string>={logged:"Logged",complete:"Target reached",partial:"Partial progress",zero:"Zero recorded", "no-log":"No log",future:"Future date","before-creation":"Before creation"};
 export function validCalendarDate(date:string):boolean {return /^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;}
 export function monthStart(date:string):string {return `${date.slice(0,7)}-01`;}
 export function shiftCalendarMonth(date:string,months:number):string {
@@ -18,7 +18,7 @@ export function calendarDays(month:string):string[] {
 export function historyFor(habit:Habit,date:string,today:string):HabitHistory {
   const log=habit.days[date],future=date>today,beforeCreation=date<habitStartDate(habit);
   // Explicit records take precedence: preserve legacy records near a creation/timezone boundary.
-  const state:HistoryState=log?(log.amount>=log.target?"complete":log.amount>0?"partial":"zero"):future?"future":beforeCreation?"before-creation":"no-log";
+  const state:HistoryState=log?(habit.trackOnly?(log.amount>0?"logged":"zero"):log.amount>=log.target?"complete":log.amount>0?"partial":"zero"):future?"future":beforeCreation?"before-creation":"no-log";
   return {habit,state,log,future,beforeCreation};
 }
 export function calendarHabits(habits:Habit[],includeArchived:boolean,habitId:string):Habit[] {
@@ -28,9 +28,11 @@ export function calendarHabits(habits:Habit[],includeArchived:boolean,habitId:st
 export function summarizeDay(habits:Habit[],date:string,today:string){
   const rows=habits.map(habit=>historyFor(habit,date,today)),logged=rows.filter(row=>row.log);
   const complete=logged.filter(row=>row.state==="complete").length;
-  const state:HistoryState=logged.length?(complete===logged.length?"complete":logged.some(row=>row.log!.amount>0)?"partial":"zero"):
+  const goals=logged.filter(row=>!row.habit.trackOnly);
+  const state:HistoryState=goals.length?(complete===goals.length?"complete":goals.some(row=>row.log!.amount>0)?"partial":"zero"):
+    logged.length?(logged.some(row=>row.state==="logged")?"logged":"zero"):
     date>today?"future":rows.length&&rows.every(row=>row.beforeCreation)?"before-creation":"no-log";
-  return {state,complete,recorded:logged.length,rows};
+  return {state,complete,targets:goals.length,recorded:logged.length,rows};
 }
 /** Calendar reports the full selected Monday–Sunday week, not a daily obligation. */
 export function recordedWeek(habit:Habit,date:string):number {

@@ -27,6 +27,7 @@ beforeAll(async()=>{
     insert into public.notifications(id,user_id,title,scheduled_at) values('${USER}','${USER}','Keep me',now());
   `);
   await db.exec(readFileSync(new URL('../../database/migrations/20261107_003_push_reminders.sql',import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../../database/migrations/20261219_001_habit_track_only.sql',import.meta.url),'utf8'));
   await db.query("insert into lair_private.push_worker_config(secret_hash) values(encode(sha256(convert_to($1,'UTF8')),'hex'))",[SECRET]);
 },30000);
 beforeEach(async()=>{
@@ -114,6 +115,24 @@ describe('push ownership, reminders and delivery receipts (local PostgreSQL)',()
     await db.exec('reset role;');await db.query('update public.habit_logs set amount=7 where habit_id=$1',[h]);
     await asUser(USER);await db.query('update public.habits set is_active=false where id=$1',[h]);expect(await claim()).toHaveLength(0);
     await asUser(USER);await db.query('update public.habits set is_active=true where id=$1',[h]);expect(await claim()).toHaveLength(1);
+  });
+  it('keeps logs intact and only checks daily activity for tracking-only reminders', async () => {
+    await device();
+    const h = await habit('weekly', 1);
+    await rule(h, 'habit');
+    expect((await db.query('select track_only from public.habits where id=$1', [h])).rows).toEqual([{track_only:false}]);
+    await db.exec('reset role;');
+    await db.query("insert into public.habit_logs values($1,$2,current_date,0.5,8)", [h,USER]);
+    await asUser(OTHER);
+    expect((await db.query('update public.habits set track_only=true where id=$1 returning id',[h])).rows).toHaveLength(0);
+    await asUser(USER);
+    await db.query('update public.habits set track_only=true where id=$1',[h]);
+    expect(await claim()).toHaveLength(0);
+    await db.exec('reset role;');
+    expect((await db.query('select amount::text, target::text from public.habit_logs where habit_id=$1',[h])).rows).toEqual([{amount:"0.5",target:"8"}]);
+    await asUser(USER);
+    await db.query('update public.habits set track_only=false where id=$1',[h]);
+    expect(await claim()).toHaveLength(1);
   });
   it('skips weekly habits after the target number of successful days',async()=>{
     await device();const h=await habit('weekly',1);await rule(h,'habit');await db.exec('reset role;');

@@ -12,6 +12,18 @@ beforeEach(()=>{
   vi.clearAllMocks();mock.state={today:"2026-11-08",habitsStatus:"ready",habitsError:null,habits:[{id:"water",name:"Water",description:"",frequency:"daily",targetPerWeek:7,trackingType:"quantity",dailyTarget:10,unit:"glasses",streakEnabled:false,isActive:true,color:"blue",createdAt:"2026-11-01T12:00:00Z",days:{"2026-11-08":{amount:8,target:8}},checkIns:["2026-11-08"]}],goals:[],pendingHabitIds:[],failedHabitRequests:{}} as unknown as AppState;
 });
 describe("habit calendar markup (simulated, not physical keyboard/touch)",()=>{
+  it("shows a neutral entry with no goal or streak for trackers",()=>{
+    const tracker={...mock.state.habits[0],trackOnly:true,streakEnabled:true};
+    mock.state.habits=[tracker];
+    const html=renderToStaticMarkup(createElement(HabitRow,{habit:tracker,showWeek:true}));
+    expect(html).toContain("Just tracking");
+    expect(html).toContain("8 glasses");
+    expect(html).not.toMatch(/progressbar|streak|Target reached|Every day/);
+    mock.state={...mock.state,habits:[tracker]};
+    const calendar=renderToStaticMarkup(createElement(HabitCalendar));
+    expect(calendar).toContain("Logged");
+    expect(calendar).not.toMatch(/progressbar|Target reached|Partial progress|saved target/);
+  });
   it("offers a bounded full date picker rather than a last-seven-days dropdown",()=>{
     const html=renderToStaticMarkup(createElement(HabitRow,{habit:mock.state.habits[0],showWeek:true}));
     expect(html).toContain('type="date"');expect(html).toContain('min="2026-11-01"');expect(html).toContain('max="2026-11-08"');

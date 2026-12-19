@@ -1,0 +1,49 @@
+.gazette {
+  container-type: inline-size;
+  --ink: color-mix(in srgb, var(--color-accent-strong) 65%, white);
+}
+.paper-kicker {
+  color: var(--ink);
+  font-size: .6875rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+}
+.paper-mast {
+  position: relative;
+  padding: clamp(1.5rem, 4cqw, 2.5rem) 0;
+  border-bottom: 4px double var(--color-line-strong);
+}
+.paper-sky {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 60%;
+  height: 100%;
+  color: var(--ink);
+  mask-image: linear-gradient(to right, transparent, black 40%);
+}
+.paper-grid > article + article { border-top: 1px solid var(--color-line); }
+.paper-grid > article:first-child h2 {
+  max-width: 30ch;
+  text-wrap: balance;
+  font-size: clamp(2rem, 5.3cqw, 3.1rem);
+  line-height: 1.04;
+}
+.paper-grid > article:first-child p:nth-of-type(2) { font-size: 1.03rem; }
+.paper-grid > article:last-child {
+  background: linear-gradient(125deg, var(--color-accent-soft), transparent);
+  padding-inline: 1.25rem;
+}
+@container (min-width: 41rem) {
+  .paper-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .paper-grid > article:first-child, .paper-grid > article:last-child { grid-column: 1 / -1; }
+  .paper-grid > article:nth-child(even):not(:last-child) { padding-right: 1.6rem; }
+  .paper-grid > article:nth-child(odd):not(:first-child, :last-child) {
+    padding-left: 1.6rem;
+    border-left: 1px solid var(--color-line);
+  }
+}
+@container (max-width: 26rem) {
+  .paper-sky { width: 50%; }
+  .paper-mast h1 { font-size: clamp(2.35rem, 13cqw, 3.25rem); }
+}

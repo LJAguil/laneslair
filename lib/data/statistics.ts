@@ -23,10 +23,10 @@ export async function fetchStatistics(range:StatisticsRange):Promise<StatisticsS
   };
   const habits=async():Promise<HabitStatisticsData>=>{
     const [habitRows,logRows]=await Promise.all([
-      pages<{id:string;name:string;unit:string;tracking_type:"check"|"quantity";is_active:boolean}>((start,end)=>db.from("habits").select("id,name,unit,tracking_type,is_active").eq("user_id",userId).order("id").range(start,end)),
+      pages<{id:string;name:string;unit:string;tracking_type:"check"|"quantity";is_active:boolean;track_only?:boolean}>((start,end)=>db.from("habits").select("id,name,unit,tracking_type,is_active,track_only").eq("user_id",userId).order("id").range(start,end)),
       pages<{habit_id:string;completed_on:string;amount:number;target:number}>((start,end)=>db.from("habit_logs").select("id,habit_id,completed_on,amount,target").eq("user_id",userId).gte("completed_on",range.from).lte("completed_on",range.through).order("id").range(start,end)),
     ]);
-    const mapped:StatisticsHabit[]=habitRows.map(row=>({id:row.id,name:row.name,unit:row.unit,trackingType:row.tracking_type,isActive:row.is_active}));
+    const mapped:StatisticsHabit[]=habitRows.map(row=>({id:row.id,name:row.name,unit:row.unit,trackingType:row.tracking_type,isActive:row.is_active,trackOnly:!!row.track_only}));
     const ids=new Set(mapped.map(habit=>habit.id));
     if(logRows.some(log=>!ids.has(log.habit_id)))throw new TaskDataError("Habit data changed while loading. Refresh statistics to get a consistent view.");
     return {habits:mapped,logs:logRows.map(row=>({habitId:row.habit_id,date:row.completed_on,amount:Number(row.amount),target:Number(row.target)}))};

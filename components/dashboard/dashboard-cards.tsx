@@ -66,23 +66,25 @@ export function ProjectsCard() {
 export function HabitsCard({ limit }: { limit?: number } = {}) {
   const { habits, habitsStatus, today } = useAppState();
   const active = habits.filter((h) => h.isActive);
-  const done = active.filter((h) => isCheckedIn(h, today)).length;
+  const goals = active.filter(h => !h.trackOnly);
+  const done = goals.filter(h => isCheckedIn(h, today)).length;
+  const rank = (h: typeof active[number]) => isCheckedIn(h, today) ? 2 : h.trackOnly ? 1 : 0;
   return (
     <Card>
       <CardHeader
         title="Habit check-ins"
-        description={habitsStatus === "ready" ? `${done} of ${active.length} checked in today` : undefined}
+        description={habitsStatus === "ready" ? goals.length ? `${done} of ${goals.length} targets reached today` : "Log whenever you like." : undefined}
         icon={<Target className="h-[18px] w-[18px]" />}
         action={<ViewAll href="/habits" label="View all habits" />}
       />
       <HabitLoadState />
       {habitsStatus === "ready" && active.length === 0 && <EmptyState title="Make room for a small routine" description="Add water tracking or your own habit on Habits & Goals." />}
       {habitsStatus === "ready" && <ul className="divide-y divide-line/70">
-        {[...active].sort((a,b)=>Number(isCheckedIn(a,today))-Number(isCheckedIn(b,today))).slice(0,limit??active.length).map((h) => (
+        {[...active].sort((a,b)=>rank(a)-rank(b)).slice(0,limit??active.length).map((h) => (
           <HabitRow key={h.id} habit={h} />
         ))}
       </ul>}
-      {limit&&active.length>limit?<p className="mt-3 text-xs text-subtle">Showing {limit} of {active.length} habits, with unfinished targets first. <Link href="/habits" className="text-accent-strong hover:underline">See all</Link></p>:null}
+      {limit&&active.length>limit?<p className="mt-3 text-xs text-subtle">Showing {limit} of {active.length} habits. <Link href="/habits" className="text-accent-strong hover:underline">See all</Link></p>:null}
     </Card>
   );
 }

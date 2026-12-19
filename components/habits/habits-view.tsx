@@ -27,9 +27,10 @@ export function HabitsView() {
   const [editing,setEditing] = useState<Habit>();
   const [error,setError] = useState<string | null>(null);
   const active = habits.filter((h) => h.isActive);
-  const daily = active.filter((h) => h.frequency === "daily");
+  const daily = active.filter((h) => !h.trackOnly && h.frequency === "daily");
   const done = daily.filter((h) => isCheckedIn(h,today)).length;
-  const best = active.filter((h) => h.streakEnabled).sort((a,b) => habitStreak(b,today)-habitStreak(a,today))[0];
+  const best = active.filter((h) => !h.trackOnly && h.streakEnabled).sort((a,b) => habitStreak(b,today)-habitStreak(a,today))[0];
+  const trackers = active.filter(h => h.trackOnly);
   const visible = habits.filter((h) => filter === "active" ? h.isActive : !h.isActive);
   return <>
     <PageHeader title="Habits & Goals" description="Build routines that feel like yours. Keep the streaks you find motivating."
@@ -38,14 +39,18 @@ export function HabitsView() {
     {view==="list"&&<HabitLoadState />}
     {habitsStatus === "ready" && <>
       <div className="mb-5 grid gap-3 sm:grid-cols-2">
-        <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4"><ProgressRing value={daily.length ? done/daily.length*100 : 0} label="Daily habits completed" /><div><p className="text-xs text-subtle">Daily habits</p><p className="text-sm font-medium">{done} of {daily.length} completed today</p></div></div>
-        <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4"><Flame className="h-5 w-5 text-warning" aria-hidden="true" /><div className="min-w-0"><p className="text-xs text-subtle">Streak spotlight</p><p className="break-words text-sm font-medium">{best ? `${habitStreak(best,today)} ${streakUnit(best)}${habitStreak(best,today) === 1 ? "" : "s"} · ${best.name}` : "Streaks are optional — progress still counts."}</p></div></div>
+        {daily.length > 0 && <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4"><ProgressRing value={daily.length ? done/daily.length*100 : 0} label="Daily habits completed" /><div><p className="text-xs text-subtle">Daily habits</p><p className="text-sm font-medium">{done} of {daily.length} completed today</p></div></div>}
+        {trackers.length > 0 && <div className="rounded-2xl border border-line bg-panel p-4">
+          <p className="text-xs text-muted">Just tracking</p>
+          <p className="mt-1 text-sm font-medium">{trackers.filter(h => isCheckedIn(h, today)).length} logged today</p>
+        </div>}
+        {best && <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4"><Flame className="h-5 w-5 text-warning" aria-hidden="true" /><div className="min-w-0"><p className="text-xs text-subtle">Streak spotlight</p><p className="break-words text-sm font-medium">{`${habitStreak(best,today)} ${streakUnit(best)}${habitStreak(best,today) === 1 ? "" : "s"} · ${best.name}`}</p></div></div>}
       </div>
       {view==="list"&&<Card className="mb-5">
         <CardHeader title="Your habits" description="Water, reading, movement, or anything you want to make time for." icon={<Target className="h-5 w-5" />} />
         <div className="mb-4"><FilterChips label="Habit status" options={[{value:"active",label:"Active",count:active.length},{value:"archived",label:"Archived",count:habits.length-active.length}]} value={filter} onChange={setFilter} /></div>
         {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-        {!visible.length ? <EmptyState title={filter === "active" ? "Start with one small habit" : "No archived habits"} description={filter === "active" ? "Create a habit of your own, including water tracking. You choose its target and whether it shows a streak." : "Archived habits keep their history and can be restored."} /> :
+        {!visible.length ? <EmptyState title={filter === "active" ? "Start with one small habit" : "No archived habits"} description={filter === "active" ? "Create a habit of your own, including water tracking. Set a goal or simply keep a record." : "Archived habits keep their history and can be restored."} /> :
           <ul className="divide-y divide-line">{visible.map((h) => <li key={h.id} className="py-4 first:pt-0 last:pb-0"><ul><HabitRow habit={h} showWeek onEdit={() => setEditing(h)} /></ul><div className="mt-3 flex justify-end"><Button variant="ghost" size="sm" disabled={pendingHabitIds.includes(h.id)} onClick={async () => { setError(null); try { await archiveHabit(h,!h.isActive); } catch(err) { setError(err instanceof TaskDataError ? err.message : "Couldn't update this habit."); } }}>{h.isActive ? <Archive className="h-4 w-4" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}{h.isActive ? "Archive" : "Restore"}</Button></div></li>)}</ul>}
       </Card>}
     </>}

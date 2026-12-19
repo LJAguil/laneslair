@@ -8,7 +8,7 @@ export function statisticsRange(today:string,length:PeriodDays):StatisticsRange 
   const from=addDays(today,1-length),until=addDays(today,1);
   return {from,through:today,length,utcFrom:parseISODate(from).toISOString(),utcUntil:parseISODate(until).toISOString(),dates:Array.from({length},(_,index)=>addDays(from,index))};
 }
-export interface StatisticsHabit {id:string;name:string;unit:string;trackingType:"check"|"quantity";isActive:boolean}
+export interface StatisticsHabit {id:string;name:string;unit:string;trackingType:"check"|"quantity";isActive:boolean;trackOnly?:boolean}
 export interface StatisticsLog {habitId:string;date:string;amount:number;target:number}
 export interface StatisticsTask {id:string;status:string;completedAt?:string}
 export interface HabitStatisticsData {habits:StatisticsHabit[];logs:StatisticsLog[]}
@@ -20,8 +20,12 @@ export function journalStatistics(dates:string[],range:StatisticsRange){
 export function habitStatistics(data:HabitStatisticsData,range:StatisticsRange){
   const ids=new Set(data.habits.map(habit=>habit.id));
   const records=[...new Map(data.logs.filter(log=>ids.has(log.habitId)&&inRange(log.date,range)).map(log=>[`${log.habitId}/${log.date}`,log])).values()];
-  const reached=records.filter(log=>log.amount>=log.target);
-  return {recorded:records.length,reached:reached.length,percent:records.length?reached.length/records.length*100:null,days:new Set(records.map(log=>log.date)).size,records};
+  const trackers = new Set(data.habits.filter(h => h.trackOnly).map(h => h.id));
+  const scored = records.filter(log => !trackers.has(log.habitId));
+  const reached = scored.filter(log => log.amount >= log.target).length;
+  return { recorded: records.length, reached, scored, records,
+    percent: scored.length ? reached / scored.length * 100 : null,
+    days: new Set(scored.map(log => log.date)).size };
 }
 export function taskStatistics(tasks:StatisticsTask[],range:StatisticsRange){
   const completed=[...new Map(tasks.filter(task=>task.status==="done"&&task.completedAt&&inRange(task.completedAt.slice(0,10),range)).map(task=>[task.id,task])).values()];
@@ -33,5 +37,5 @@ export function quantityStatistics(data:HabitStatisticsData,habitId:string,range
   const byDate=new Map(data.logs.filter(log=>log.habitId===habitId&&inRange(log.date,range)).map(log=>[log.date,log]));
   const rows=range.dates.map(date=>({date,log:byDate.get(date)}));
   const records=[...byDate.values()],total=records.reduce((sum,log)=>sum+log.amount,0);
-  return {habit,rows,total,recordedDays:records.length,mean:records.length?total/records.length:null,reached:records.filter(log=>log.amount>=log.target).length,max:Math.max(0,...records.map(log=>log.amount))};
+  return {habit,rows,total,recordedDays:records.length,mean:records.length?total/records.length:null,reached:habit.trackOnly ? null : records.filter(log=>log.amount>=log.target).length,max:Math.max(0,...records.map(log=>log.amount))};
 }
