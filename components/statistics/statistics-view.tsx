@@ -14,18 +14,31 @@ import { fetchStatistics, loadingStatistics, type StatisticsSnapshot, type Stati
 import { TaskDataError } from "@/lib/data/tasks";
 import { habitStatistics, journalStatistics, quantityStatistics, statisticsRange, taskStatistics, type HabitStatisticsData, type PeriodDays, type StatisticsRange } from "@/lib/statistics";
 import { useAppState } from "@/lib/store/app-store";
+import { HabitHistoryView } from "./habit-history-view";
 
 const number=(value:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(value);
 const percent=(value:number)=>`${new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(value)}%`;
 export function StatisticsView(){
+  const [view, setView] = useState<"history" | "overview">("history");
+  return <div className="mx-auto max-w-6xl space-y-5">
+    <PageHeader title="Statistics" actions={
+      <FilterChips label="Statistics view" options={[
+        { value: "history", label: "Habit history" },
+        { value: "overview", label: "Overview" },
+      ]} value={view} onChange={setView} />
+    } />
+    {view === "history" ? <HabitHistoryView /> : <Overview />}
+  </div>;
+}
+
+function Overview(){
   const {today}=useAppState();const [days,setDays]=useState<PeriodDays>(30);
   const [quantityId,setQuantityId]=useState("");
   const range=useMemo(()=>statisticsRange(today,days),[today,days]);
-  return <div className="mx-auto max-w-6xl space-y-5">
-    <PageHeader title="Statistics" description="A little perspective on your days. Real records, with room for the gaps." />
+  return <>
     <FilterChips label="Statistics period" options={[7,30,90].map(days=>({value:String(days),label:`${days} days`}))} value={String(days)} onChange={value=>setDays(Number(value) as PeriodDays)} />
     <StatisticsPeriod key={`${today}/${days}`} range={range} quantityId={quantityId} onQuantityChange={setQuantityId} />
-  </div>;
+  </>;
 }
 function StatisticsPeriod({range,quantityId,onQuantityChange}:{range:StatisticsRange;quantityId:string;onQuantityChange:(id:string)=>void}){
   const [snapshot,setSnapshot]=useState<StatisticsSnapshot>(loadingStatistics);
