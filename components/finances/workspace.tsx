@@ -14,6 +14,7 @@ import type { FinanceRepository } from "@/lib/finances/repository";
 import { BalanceForm, BudgetForm, type Controls, type Save } from "./forms";
 import { Transactions, TransactionLine } from "./transactions";
 import { FinanceStatistics } from "./statistics";
+import { SheetSync } from "./sheet-sync";
 
 const tabs = ["Overview", "Transactions", "Budget", "Statistics", "Goals"] as const;
 type Tab = typeof tabs[number];
@@ -247,6 +248,7 @@ export function FinanceWorkspace({ repo }: {
         <datalist id="finance-accounts">
           {[...new Set(ledger.balances.map(b => b.account))].map(a => <option key={a} value={a} />)}
         </datalist>
+        <SheetSync {...controls} tab={tab} />
         {tab === "Overview" && <Overview {...controls} ledger={ledger} today={today} open={open} />}
         {tab === "Transactions" && <Transactions key={initialDay} {...controls} ledger={ledger} today={today} initialDay={initialDay} />}
         {tab === "Budget" && <>

@@ -90,7 +90,7 @@ The Uncategorized queue offers groups of up to 40 visible expenses for review. S
 1. **Statistics follow-up.** Review persistent category purposes and conversion of confirmed recurring charges into schedules.
 2. **Planning follow-up.** Remaining possibilities include separate-account goal links, optional rollover, saved alternative plans, a dedicated lump-sum allocation workflow and opt-in low-balance and overspending alerts.
 3. **Sheets setup.** Owner configures production secrets and verifies the preview privately. Obtain explicit authorization before accessing real data or running a real import on their behalf.
-4. **Automation.** Evaluate on-demand sync before adding scheduling. Preserve free operation and private credentials.
+4. **Automation.** Opening visible Finances checks the configured sheet once after the ledger loads. Overview and Transactions share the preview. Hidden mode clears the preview and revealing Finances starts a fresh check. A check never imports or advances the sync receipt. Use Import reviewed rows to save, or Record check to confirm an empty result. No scheduled polling.
 5. **Assistant access.** Default to no finance access. An explicit grant may enable selected read-only aggregates or reports with revocation, scope and expiry controls. Use a dedicated server authorization boundary with a narrow report interface. Never pass through the full user session or give the assistant database writes, payment tools or purchasing capabilities. Let the owner choose report cadence and which topics can be surfaced. Frame hobbies as an ordinary budget choice.
 
 ## Verification and next checkpoint

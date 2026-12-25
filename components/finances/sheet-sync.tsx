@@ -1,44 +1,75 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { dollars } from "@/lib/finances/model";
 import type { SheetReview, SheetStatus } from "@/lib/finances/sheets";
 import type { Controls } from "./forms";
 
-export function SheetSync({ repo, save }: Controls) {
+export function SheetSync({ repo, save, tab }: Controls & { tab: string }) {
   const [status, setStatus] = useState<SheetStatus | null>(null);
   const [review, setReview] = useState<SheetReview | null>(null);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(true);
   const [error, setError] = useState("");
+  const request = useRef<symbol | null>(null);
 
-  async function check(preview: boolean) {
+  const check = useCallback(async (preview: boolean) => {
+    const id = Symbol();
+    request.current = id;
     setReading(true);
     setError("");
     setReview(null);
     try {
       const state = await repo.sheetStatus();
+      if (id !== request.current) return;
       setStatus(state);
-      if (preview && state.connected) setReview(await repo.previewSheet());
+      if (preview && state.connected) {
+        const result = await repo.previewSheet();
+        if (id === request.current) setReview(result);
+      }
     } catch {
-      setError("Unable to check the sheet. Check your access, connection and Transactions headers.");
+      if (id === request.current) setError("Unable to check the sheet. Check your access, connection and Transactions headers.");
     } finally {
-      setReading(false);
+      if (id === request.current) setReading(false);
     }
+  }, [repo]);
+
+  // One read per visible workspace. Tab changes reuse the preview and never confirm it.
+  useEffect(() => {
+    const timer = setTimeout(() => void check(true), 0);
+    return () => {
+      clearTimeout(timer);
+      request.current = null;
+    };
+  }, [check]);
+
+  const count = review ? review.entries.length + review.pending : 0;
+  const issues = review ? review.conflicts.length + review.issues.length : 0;
+  if (tab !== "Transactions" && tab !== "Overview") return null;
+  if (tab === "Overview" && !count && !issues && !error) {
+    if (!reading && !review) return null;
+    return <p role="status" className="text-sm text-muted">
+      {reading ? "Checking Google Sheets…" : "Google Sheets · No new transactions"}
+    </p>;
   }
   const receipt = status?.receipt;
-  return <details className="rounded-xl border border-line p-4"
-    onToggle={event => { if (event.currentTarget.open && !reading) void check(false); }}>
-    <summary className="cursor-pointer font-medium">Google Sheets · Read only</summary>
+  return <details key={tab} className="rounded-xl border border-line p-4">
+    <summary className="cursor-pointer font-medium">
+      <span>Google Sheets · Read only</span>
+      <span className="block text-sm text-accent-strong" aria-live="polite">
+        {reading ? "Checking…" : error ? "Check failed · Retry" : review ?
+          count || issues ? `Review ${count} new · ${issues} need attention` : "No new transactions" : ""}
+      </span>
+    </summary>
     <div className="mt-3 space-y-3 text-sm">
       {status?.connected === false && <p className="text-muted">Private sheet setup is pending. You can import a CSV below.</p>}
       {status?.connected && <>
         <p className="text-muted">Last successful sync · {receipt?.last_success_at ? new Date(receipt.last_success_at).toLocaleString() : "None yet"}</p>
         {receipt && (receipt.pending > 0 || receipt.needs_review > 0) &&
           <p>Last partial sync · {receipt.added} added · {receipt.needs_review} need review · {receipt.pending} left to import</p>}
-        <p className="text-muted">Check Transactions for new Email IDs. Existing ledger entries keep your edits.</p>
+        <p className="text-muted">Finances checks when you open it. Only confirmed imports save new transactions.</p>
         <Button onClick={() => check(true)} disabled={reading}>Preview sheet</Button>
       </>}
       {reading && <p role="status">Checking…</p>}
-      {error && <p role="alert">{error} <Button size="sm" onClick={() => check(false)}>Retry</Button></p>}
+      {error && <p role="alert">{error} <Button size="sm" onClick={() => check(true)}>Retry</Button></p>}
       {review && <>
         <p role="status">{review.entries.length} new · {review.duplicates} already seen · {review.conflicts.length + review.issues.length} need review</p>
         {!!review.pending && <p>Preview again after this batch for {review.pending} additional rows.</p>}

@@ -4,7 +4,6 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { previewCSV, type Preview } from "@/lib/finances/csv";
 import { allocations, dollars, key, parseCents, type Ledger, type Transaction } from "@/lib/finances/model";
 import { Choice, EntryForm, RuleForm, TextField, type Controls } from "./forms";
-import { SheetSync } from "./sheet-sync";
 import { categorySuggestions } from "@/lib/finances/category-suggestions";
 
 export function TransactionLine({ row, action }: {
@@ -119,7 +118,6 @@ export function Transactions({ ledger, today, repo, save, initialDay }: Controls
         initial={editor === "new" ? undefined : editor}
         close={() => setEditor(null)} />
     </Card>}
-    <SheetSync {...controls} />
     <CSVImport {...controls} ledger={ledger} />
     <details className="rounded-xl border border-line p-4">
       <summary className="cursor-pointer font-medium">Merchant rules · {ledger.rules.length}</summary>
