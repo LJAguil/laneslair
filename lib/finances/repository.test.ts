@@ -9,6 +9,8 @@ it("rejects mutations from an old screen after an account switch", async () => {
   const from = vi.fn(), rpc = vi.fn();
   mockClient({ auth: { getUser: async () => ({ data: { user: { id: "other-owner" } }, error: null }) }, from, rpc });
   const repo = financeRepository("first-owner");
+  await expect(repo.previewSheet()).rejects.toThrow(/session/);
+  await expect(repo.syncSheet("test")).rejects.toThrow(/session/);
   await expect(repo.savePlan({ accounts: ["Props"], end_day: "2040-01-01", daily_cents: 32, buffer_cents: 55 })).rejects.toThrow(/session/);
   await expect(repo.removePlanningItem("goals", "fiction")).rejects.toThrow(/session/);
   await expect(repo.saveBalance({ account: "Props", cents: 98, day: "2040-03-02", basis: "confirmed" })).rejects.toThrow(/session/);

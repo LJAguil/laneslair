@@ -30,10 +30,12 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon,authenticated,service_role;`);
   await db.exec(readFileSync("docs/finances/schema-proposal.sql", "utf8"));
   await db.exec(readFileSync("docs/finances/planning-proposal.sql", "utf8"));
+  await db.exec(readFileSync("docs/finances/sheets-proposal.sql", "utf8"));
 }, 30000);
 afterAll(() => db.close());
 beforeEach(async () => {
   await db.exec("reset role");
+  await db.exec("truncate public.finance_sheet_sync");
   for (const table of tables) await db.exec(`truncate table public.finance_${table}`);
 });
 it("denies anonymous access and table-wide privileges under Supabase-style default grants", async () => {
@@ -101,4 +103,37 @@ it("requires exact, positive split allocations and rejects category double count
   await expect(set(valid, "Books")).rejects.toThrow();
   for (const parts of [[{ category: "Books", cents: 146 }], [{ category: "", cents: 147 }], [{ category: "Books", cents: 147.5 }], {}, [{}]])
     await expect(set(parts, null)).rejects.toThrow();
+});
+
+it("keeps Sheets receipts owner-only, atomic, separate from CSV and stable on partial runs", async () => {
+  const sync = (owner: string, rows: unknown[], review = 0, pending = 0) =>
+    db.query<{ added: number }>("select finance_sync_sheet($1,$2,$3,$4) added", [owner, JSON.stringify(rows), review, pending]);
+  const receipt = async () => (await db.query<{
+    last_success_at: string | null; added: number; needs_review: number; pending: number;
+  }>("select last_success_at::text,added,needs_review,pending from finance_sheet_sync")).rows[0];
+  for (const role of ["anon", "service_role"]) {
+    await db.exec("set role " + role);
+    await expect(receipt()).rejects.toThrow(/permission denied/);
+    await expect(sync(a, [item])).rejects.toThrow(/permission denied/);
+  }
+  await identity(a);
+  expect((await sync(a, [item])).rows[0].added).toBe(1);
+  const first = await receipt();
+  expect(first.last_success_at).toBeTruthy();
+  expect(await count("imports")).toBe(0);
+  await db.exec("update finance_transactions set notes='Edited locally'");
+  expect((await sync(a, [item], 1, 2)).rows[0].added).toBe(0);
+  expect(await receipt()).toEqual({ ...first, added: 0, needs_review: 1, pending: 2 });
+  expect((await db.query("select notes from finance_transactions")).rows).toEqual([{ notes: "Edited locally" }]);
+  expect((await batch(a, [item])).rows[0].n).toBe(0);
+  await expect(sync(a, [{ ...item, email_id: "different" }], -1)).rejects.toThrow();
+  expect(await count("transactions")).toBe(1);
+  await expect(sync(a, [{ ...item, email_id: "" }])).rejects.toThrow();
+  await expect(db.query("update finance_sheet_sync set user_id=$1", [b])).rejects.toThrow();
+  await identity(b);
+  expect(await receipt()).toBeUndefined();
+  await expect(sync(a, [item])).rejects.toThrow();
+  await expect(db.query("insert into finance_sheet_sync values ($1,now(),null,0,0,0)", [a])).rejects.toThrow();
+  expect((await sync(b, [item], 1)).rows[0].added).toBe(1);
+  expect(await receipt()).toMatchObject({ last_success_at: null, added: 1 });
 });

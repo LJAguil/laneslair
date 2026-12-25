@@ -56,11 +56,15 @@ export interface Preview {
 export function previewCSV(input: string, rules: Rule[], known: Set<string>): Preview {
   if (input.length > 2_000_000) throw new Error("Choose a CSV under 2 MB.");
   const [header = [], ...rows] = records(input);
+  if (!rows.length || rows.length > 500) throw new Error("Choose a CSV with 1–500 data rows.");
+  return previewRows(header, rows, rules, known);
+}
+
+export function previewRows(header: string[], rows: string[][], rules: Rule[], known: Set<string>): Preview {
   const names = header.map(key);
   if (new Set(names).size !== names.length) throw new Error("CSV column names must be unique.");
   for (const name of ["date", "merchant", "type", "amount", "email id"])
     if (!names.includes(name)) throw new Error("Missing CSV column: " + name);
-  if (!rows.length || rows.length > 500) throw new Error("Choose a CSV with 1–500 data rows.");
   const seen = new Set(known);
   const result: Preview = { entries: [], issues: [], duplicates: 0 };
   rows.forEach((cells, index) => {

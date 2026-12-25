@@ -1,4 +1,4 @@
--- Phase 3, local proposal only. Requires finance_foundation.
+-- Applied as finance_planning on December 25, 2026. Do not reapply.
 begin;
 
 create table public.finance_goals (

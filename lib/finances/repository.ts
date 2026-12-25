@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import type { SheetReview, SheetStatus } from "./sheets";
 import type { Balance, Budget, Entry, Ledger, Receipt, Rule, SavingsGoal, ScheduledItem, SpendingPlan, Transaction } from "./model";
 
 class MissingPlanningSchema extends Error {}
@@ -45,7 +46,22 @@ export function financeRepository(userId: string) {
     const { error } = await client.from("finance_" + table).upsert({ ...value, user_id: userId }, { onConflict: conflict });
     check(error);
   }
+  async function sheetRequest<T>(action: string, version?: string): Promise<T> {
+    await verify();
+    const response = await fetch("/api/finances/sheets", {
+      method: "POST", cache: "no-store", redirect: "error",
+      headers: { "x-finance-action": action, "x-finance-owner": userId, "x-finance-version": version ?? "" },
+    });
+    if (response.status === 409) throw new Error("The preview changed. Check the sheet again before importing.");
+    if (!response.ok) throw new Error("Sheet sync unavailable. Check your connection and private sheet setup.");
+    const result = await response.json();
+    await verify();
+    return result as T;
+  }
   return {
+    sheetStatus: () => sheetRequest<SheetStatus>("status"),
+    previewSheet: () => sheetRequest<SheetReview>("preview"),
+    syncSheet: (version: string) => sheetRequest<{ added: number }>("confirm", version),
     async load(): Promise<Ledger> {
       await verify();
       const [transactions, rules, budgets, balances, imports, planning] = await Promise.all([

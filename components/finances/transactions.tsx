@@ -4,6 +4,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { previewCSV, type Preview } from "@/lib/finances/csv";
 import { allocations, dollars, key, parseCents, type Ledger, type Transaction } from "@/lib/finances/model";
 import { Choice, EntryForm, RuleForm, TextField, type Controls } from "./forms";
+import { SheetSync } from "./sheet-sync";
+import { categorySuggestions } from "@/lib/finances/category-suggestions";
 
 export function TransactionLine({ row, action }: {
   row: Transaction;
@@ -71,7 +73,7 @@ function CSVImport({ ledger, repo, save }: Controls & {
           })) setPreview(null);
         }}>Import ready records</Button>
     </div>}
-    <p className="mt-3 text-xs text-subtle">Last completed CSV import · {ledger.imports[0] ? new Date(ledger.imports[0].completed_at).toLocaleString() : "None yet"}<br />Google Sheets sync · Unconnected</p>
+    <p className="mt-3 text-xs text-subtle">Last completed CSV import · {ledger.imports[0] ? new Date(ledger.imports[0].completed_at).toLocaleString() : "None yet"}</p>
   </details>;
 }
 
@@ -99,6 +101,7 @@ export function Transactions({ ledger, today, repo, save, initialDay }: Controls
     key([t.raw_merchant, t.merchant, t.notes].join(" ")).includes(key(search)) &&
     (!category || allocations(t).some(p => key(p.category) === key(category))));
   const visible = rows.slice(0, limit);
+  const suggestions = review ? categorySuggestions(ledger.transactions, ledger.rules, visible) : [];
   const chosen = visible.filter(t => selected.includes(t.id)).map(t => t.id);
   const reviewCount = ledger.transactions.filter(t => !t.category && !t.splits.length).length;
   return <div className="space-y-4">
@@ -116,6 +119,7 @@ export function Transactions({ ledger, today, repo, save, initialDay }: Controls
         initial={editor === "new" ? undefined : editor}
         close={() => setEditor(null)} />
     </Card>}
+    <SheetSync {...controls} />
     <CSVImport {...controls} ledger={ledger} />
     <details className="rounded-xl border border-line p-4">
       <summary className="cursor-pointer font-medium">Merchant rules · {ledger.rules.length}</summary>
@@ -151,6 +155,21 @@ export function Transactions({ ledger, today, repo, save, initialDay }: Controls
         </div>
       </details>
       {warning && <p role="alert">{warning}</p>}
+      {!!suggestions.length && <details className="mb-3 rounded-lg bg-raised p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Suggested categories · {suggestions.length}</summary>
+        <p className="my-2 text-xs text-muted">Choose a group to review the selected purchases before applying the category.</p>
+        <ul className="max-h-64 divide-y divide-line overflow-auto">
+          {suggestions.map(group => <li key={group.merchant} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="min-w-0 break-words">{group.merchant} → {group.category}
+              <span className="block text-xs text-muted">{group.reason}</span>
+            </span>
+            <Button size="sm" onClick={() => {
+              setSelected(group.ids);
+              setBulk(group.category);
+            }}>Review {group.ids.length}</Button>
+          </li>)}
+        </ul>
+      </details>}
       {review && !!visible.length && <div className="flex flex-wrap items-end gap-2 border-y border-line py-3">
         <Button onClick={() => setSelected(visible.slice(0, 40).map(t => t.id))}>Select first {Math.min(40, visible.length)}</Button>
         <TextField

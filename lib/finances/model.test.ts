@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { budgetUsed, categorize, decimal, parseCents, periodEnd, totals, type Entry, type Budget } from "./model";
 import { previewCSV } from "./csv";
+import { categorySuggestions } from "./category-suggestions";
 
 const entry: Entry = {
   day: "2040-02-29",
@@ -29,6 +30,18 @@ it("nets refunds, excludes movement and honors split amounts at inclusive calend
   expect(periodEnd("2040-11-01", 3)).toBe("2041-01-31");
 });
 const rule = { match_key: "fable market", merchant: "Fable", category: "Books" };
+it("suggests only unambiguous expense history across dates, preferring explicit rules", () => {
+  const first = { ...entry, id: "A" };
+  const second = { ...entry, id: "B", day: "2040-03-04" };
+  const pending = { ...entry, id: "C", raw_merchant: "FABLE  Market", category: null };
+  const mixed = [first, { ...second, category: "Snacks" }];
+  expect(categorySuggestions([first, second], [], [pending])).toMatchObject([{ category: "Kitchen", ids: ["C"] }]);
+  expect(categorySuggestions([first, first], [], [pending])).toEqual([]);
+  expect(categorySuggestions(mixed, [], [pending])).toEqual([]);
+  expect(categorySuggestions(mixed, [rule], [pending, first, { ...pending, kind: "transfer" }]))
+    .toMatchObject([{ category: "Books", ids: ["C"] }]);
+  expect(categorySuggestions([first, second, { ...pending, splits: [{ category: "Books", cents: 319 }] }], [], [pending])).toEqual([]);
+});
 it("keeps the original merchant and prioritizes a manual category", () => {
   expect(categorize(" Fable  Market ", "Art", [rule])).toEqual({ raw_merchant: "Fable  Market", merchant: "Fable", category: "Art" });
   expect(categorize("Fable Market", "UNCATEGORIZED", [rule]).category).toBe("Books");
