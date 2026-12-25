@@ -83,8 +83,9 @@ it("uses only Sheets read scope, makes a fixed GET and rechecks a preview before
 });
 
 it("previews a batch of month-name dates without writing any records", async () => {
+  const labels = ["Debit Card Purchase", "ATM Withdrawal", "Digital Card Purchase"];
   const batch = Array.from({ length: 180 }, (_, i) =>
-    ["Dec 9, 2040", ...row.slice(1, 4), i % 2 ? "ATM Withdrawal" : "Debit Card Purchase", "", "fictional-" + i]);
+    ["Dec 9, 2040", ...row.slice(1, 4), labels[i % labels.length], "", "fictional-" + i]);
   source([header, ...batch, ["Feb 30, 2040", ...row.slice(1)]]);
   const response = await POST(request("preview"));
   expect(response.status).toBe(200);
@@ -93,6 +94,7 @@ it("previews a batch of month-name dates without writing any records", async () 
   expect(preview.entries[0].day).toBe("2040-12-09");
   expect(preview.entries[0].kind).toBe("expense");
   expect(preview.entries[1].kind).toBe("withdrawal");
+  expect(preview.entries[2].kind).toBe("expense");
   expect(preview.issues).toHaveLength(1);
   expect(rpc).not.toHaveBeenCalled();
 });

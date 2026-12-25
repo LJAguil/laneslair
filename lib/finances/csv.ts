@@ -67,6 +67,7 @@ const typeAliases = new Map<string, Kind>([
   ["purchase", "expense"],
   ["debit", "expense"],
   ["debit card purchase", "expense"],
+  ["digital card purchase", "expense"],
   ["internal transfer", "transfer"],
 ]);
 
