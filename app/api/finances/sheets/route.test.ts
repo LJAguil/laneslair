@@ -82,6 +82,19 @@ it("uses only Sheets read scope, makes a fixed GET and rechecks a preview before
   });
 });
 
+it("previews a batch of month-name dates without writing any records", async () => {
+  const batch = Array.from({ length: 180 }, (_, i) =>
+    ["Dec 9, 2040", ...row.slice(1, 6), "fictional-" + i]);
+  source([header, ...batch, ["Feb 30, 2040", ...row.slice(1)]]);
+  const response = await POST(request("preview"));
+  expect(response.status).toBe(200);
+  const preview = await response.json();
+  expect(preview.entries).toHaveLength(batch.length);
+  expect(preview.entries[0].day).toBe("2040-12-09");
+  expect(preview.issues).toHaveLength(1);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
 it("returns generic errors on a failed sheet read and leaves sync status untouched", async () => {
   network.mockResolvedValueOnce(Response.json({ access_token: "dummy" }))
     .mockResolvedValueOnce(new Response("sensitive upstream details", { status: 403 }));

@@ -40,10 +40,24 @@ function records(input: string): string[][] {
   return rows;
 }
 
+const months = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+];
+
 function readDay(value: string) {
+  // Sheets supplies display text. Build the calendar day without locale or time-zone conversion.
   const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-  const day = us ? [us[3], us[1].padStart(2, "0"), us[2].padStart(2, "0")].join("-") : value;
-  if (!validDay(day)) throw new Error("Use a valid YYYY-MM-DD or M/D/YYYY date.");
+  const named = /^([a-z]{3,9})\s+(\d{1,2}),\s*(\d{4})$/i.exec(value);
+  let day = value;
+  if (us) {
+    day = [us[3], us[1].padStart(2, "0"), us[2].padStart(2, "0")].join("-");
+  } else if (named) {
+    const name = named[1].toLowerCase();
+    const month = months.findIndex(m => name === m || name === m.slice(0, 3)) + 1;
+    day = [named[3], String(month).padStart(2, "0"), named[2].padStart(2, "0")].join("-");
+  }
+  if (!validDay(day)) throw new Error("Use a valid date like 2040-03-06, 3/6/2040 or Mar 6, 2040.");
   return day;
 }
 

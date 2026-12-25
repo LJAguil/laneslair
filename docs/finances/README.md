@@ -27,7 +27,7 @@ The local interactive preview is generated under the ignored `build/finance-chec
 
 ## Manual import
 
-Export the Transactions sheet using the columns Date, Merchant, Amount, Category, Type, Notes and Email ID. Column order is flexible. Category and Notes are optional. Dates use ISO calendar dates or US M/D/YYYY. Types accept income, expense, refund, transfer and withdrawal, plus purchase, debit, internal transfer and cash withdrawal. Review any unfamiliar source terminology before adding mappings.
+Export the Transactions sheet using the columns Date, Merchant, Amount, Category, Type, Notes and Email ID. Column order is flexible. Category and Notes are optional. Sheets and CSV accept ISO dates, US M/D/YYYY and English month names such as Mar 6, 2040 or March 6, 2040. Quote fields containing commas in CSV. The importer preserves calendar days without converting time zones and rejects invalid dates. Types accept income, expense, refund, transfer and withdrawal, plus purchase, debit, internal transfer and cash withdrawal. Review any unfamiliar source terminology before adding mappings.
 
 Choose **Transactions → Import CSV**. The preview counts ready rows, duplicates and rows needing review. Inspect the ready records and skipped-record reasons before choosing **Import ready records**. Hard limits are 500 data rows and 2 MB per batch. Invalid dates, unknown types, missing merchants, missing stable IDs and invalid amounts are skipped with their data record number. Enter an identified ID-less transaction manually after checking history. A manual entry has no source identity for future matching.
 
@@ -53,29 +53,47 @@ The [Phase 3 release](https://github.com/LJAguil/laneslair/commit/e8b18344ea2cbc
 4. **Try a purchase** compares ending balances, the first shortfall, remaining category limit and potential changes to extra goal contributions. Including expected receipts is an explicit scenario choice. Costs precede receipts on the same day. Simulation inputs stay in memory. Existing goal amounts and transaction history are unaffected.
 5. **Goals** allows creating, editing and removing virtual allocations. Each target has a date, amount, priority and optional monthly pace. Completion estimates assume that pace beginning one month from today. Only existing reservations reduce spendable cash. Suggestions distribute one shared surplus by priority, then earliest target date, capped at each goal's remaining amount. This is an allocation suggestion, never an automatic contribution.
 
-## Phase 4 · Local Sheets integration and category suggestions
+## Phase 4 · Private Sheets integration and category suggestions
 
-Open the local fictional preview and choose Transactions → Google Sheets → Preview sheet. Discard a preview or import its ready rows, then preview again to check duplicates. The offline preview uses only an in-memory fixture. Reload resets it. The newer API route and the [sync SQL proposal](sheets-proposal.sql) are local. They need separate approval before deployment and live migration. Real Google access and real imports also need explicit authorization.
+The [sync SQL](sheets-proposal.sql) was applied as `finance_sheet_sync` on December 25 with owner approval. Do not reapply. The offline preview still uses an in-memory fixture that resets on reload. Real Google access and imports require separate authorization.
 
 The server requires the existing verified Supabase user to match both the initiating screen and the configured owner. Status checks make no Google requests. Preview and confirmation request a short-lived read-only token, then read the fixed Transactions columns A through G. The server limits the source to the configured file, disallows redirects, bypasses caches and keeps credentials out of responses. The owner can review rows before confirming. The server recomputes the import on confirmation and rejects a changed preview.
 
-For initial setup, obtain permission and the private file link from the owner. Use a dedicated service account with Viewer permission on that file only. Enable Sheets API for its project. Configure `FINANCE_SHEET_OWNER_ID` (Supabase user UUID), `FINANCE_SHEET_ID` (file ID), `FINANCE_SHEET_SERVICE_EMAIL` and `FINANCE_SHEET_PRIVATE_KEY` in server-side secrets. Never paste the private key into chat, a client field, a public environment variable or Git. The OAuth exchange requests only `spreadsheets.readonly`. Google scopes apply across files accessible to that identity, so keep the identity dedicated to this single spreadsheet. [Google authorization](https://developers.google.com/identity/protocols/oauth2/service-account) · [Sheets scopes](https://developers.google.com/workspace/sheets/api/scopes) · [Values read](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
+### Owner setup
+
+1. Select a Google Cloud project and [enable the Sheets API](https://console.cloud.google.com/apis/library/sheets.googleapis.com). Create a [dedicated service account](https://console.cloud.google.com/iam-admin/serviceaccounts) without project roles or domain-wide delegation. Open Keys → Add key → Create new key → JSON. Keep the file private and outside the repository and shared folders. [Google setup](https://developers.google.com/workspace/guides/create-credentials)
+2. Keep the spreadsheet's general access Restricted. Share only this file with the JSON `client_email` as Viewer. Sharing covers the entire workbook. The app requests only [read-only access](https://developers.google.com/workspace/sheets/api/scopes) and reads `Transactions!A:G`. Row 1 must contain Date, Merchant, Amount, Category, Type, Notes and Email ID.
+3. In the Vercel project, add these [environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables) as Production secrets. Never paste credentials in chat, Git or client-side fields. Keep the names server-only.
+
+| Name | Value |
+| --- | --- |
+| `FINANCE_SHEET_OWNER_ID` | User UID for the site's login in Supabase → Authentication → Users |
+| `FINANCE_SHEET_ID` | File ID between `/spreadsheets/d/` and the next slash in the spreadsheet URL |
+| `FINANCE_SHEET_SERVICE_EMAIL` | JSON `client_email` |
+| `FINANCE_SHEET_PRIVATE_KEY` | JSON `private_key` value including both boundary lines, without quotes or trailing comma. Newlines and literal `\n` both work. |
+
+4. Redeploy production after saving all four. Sign in as the configured owner. In Finances → Transactions → Google Sheets · Read only, choose Preview sheet. Review the counts and skipped rows. Discard preview tests access without saving. Import reviewed rows writes to the owner's ledger only. If setup is pending, check the account UID and deployment variables. For read errors check Viewer access, API enablement, key formatting and headers.
+5. To disconnect, remove the Viewer grant, revoke the service account key and remove the four variables before redeploying. Previously imported rows remain in the ledger.
+
+### Sync behavior
 
 Each check rereads the full range and incrementally imports unseen owner/Email ID pairs. This catches reordered rows and backfills. The limits are 10,000 data rows, a 3 MB Google response and 500 new rows per confirmation. The importer expects the seven named columns, formatted US or ISO calendar dates and decimal USD values. It shares CSV validation and explicit merchant rules. Missing IDs, malformed rows and conflicting source values are skipped with row numbers. Existing rows are never updated or deleted. A difference in date, type, amount or original merchant for an existing ID triggers review. Locally edited notes and categories are preserved. Manual entries without an Email ID require manual reconciliation.
 
-The proposed owner-scoped receipt and inserts commit atomically. A partial batch leaves the last complete timestamp intact. A repeat check with zero new records can record a successful check. A changed or failed preview leaves the receipt untouched. CSV history remains separate. There is no background scheduler. The first implementation favors a complete reread at this scale. A future cursor would require overlap plus periodic reconciliation.
+The owner's sync receipt and new rows commit together. A partial batch leaves the last complete timestamp intact. A repeat check with zero new records can record a successful check. A changed or failed preview leaves the receipt untouched. CSV history remains separate. There is no background scheduler. The first implementation favors a complete reread at this scale. A future cursor would require overlap plus periodic reconciliation.
 
 The Uncategorized queue offers groups of up to 40 visible expenses for review. Saved merchant rules take priority. Otherwise the original merchant must have a single consistent category across at least two distinct purchase dates. Splits and conflicting histories suppress inference. Review fills the selection and category. Apply saves it.
 
 ## Follow-up
 
 1. **Statistics follow-up.** Review persistent category purposes and conversion of confirmed recurring charges into schedules.
-2. **Planning follow-up.** Review the fictional forecast and proposed schema before migration or release. Remaining possibilities include separate-account goal links, optional rollover, saved alternative plans, a dedicated lump-sum allocation workflow and opt-in low-balance and overspending alerts.
-3. **Sheets approval.** Review the local proposal, then test the configured reader against a private fictional sheet with permission. Verify the real source's format only after separate authorization.
+2. **Planning follow-up.** Remaining possibilities include separate-account goal links, optional rollover, saved alternative plans, a dedicated lump-sum allocation workflow and opt-in low-balance and overspending alerts.
+3. **Sheets setup.** Owner configures production secrets and verifies the preview privately. Obtain explicit authorization before accessing real data or running a real import on their behalf.
 4. **Automation.** Evaluate on-demand sync before adding scheduling. Preserve free operation and private credentials.
 5. **Assistant access.** Default to no finance access. An explicit grant may enable selected read-only aggregates or reports with revocation, scope and expiry controls. Use a dedicated server authorization boundary with a narrow report interface. Never pass through the full user session or give the assistant database writes, payment tools or purchasing capabilities. Let the owner choose report cadence and which topics can be surfaced. Frame hobbies as an ordinary budget choice.
 
 ## Verification and next checkpoint
+
+December 25 Phase 4 [release d077370](https://github.com/LJAguil/laneslair/commit/d07737039f64c96ce298e6bf2eaa55b02c32309c) passed 37 targeted tests in the clean checkout. [Vercel deployed successfully](https://vercel.com/lja-uil/laneslair/6vcGdxRMETfkQUzRiMnLtKkLqkzV). Signed-out page and API checks redirected to login. Live catalog checks verified owner RLS and invoker privileges. A rolled-back test verified insertion, repeat detection, partial and successful receipts, denial of cross-owner reads, updates and forged writes, and anonymous denial. Neither temporary identity remained.
 
 December 25 Phase 4 local checks passed 934 tests in 115 suites, full app lint and an isolated production build with TypeScript, placeholder settings and cached Geist fonts. The route tests mocked Google and Supabase, including account changes, missing configuration, scope, endpoint, source errors and stale previews. Disposable SQL tests checked ownership, retries, cross-source deduplication, partial receipts and rollback. Chromium exercised suggestions, preview, discard, confirmation, repeat sync and timestamps in the fictional preview. Live Google authorization, hosted sync and a physical phone remain untested.
 

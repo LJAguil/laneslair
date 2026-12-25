@@ -1,4 +1,4 @@
--- Phase 4 local proposal. Only apply with separate owner approval.
+-- Applied as finance_sheet_sync on December 25, 2026 with owner approval. Do not reapply.
 begin;
 create table public.finance_sheet_sync (
   user_id uuid primary key references auth.users(id) on delete cascade,
