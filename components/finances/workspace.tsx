@@ -10,6 +10,7 @@ import { allocations, budgetUsed, dollars, totals, type Balance, type Budget, ty
 import type { FinanceRepository } from "@/lib/finances/repository";
 import { BalanceForm, BudgetForm, type Controls, type Save } from "./forms";
 import { Transactions, TransactionLine } from "./transactions";
+import { FinanceStatistics } from "./statistics";
 
 const tabs = ["Overview", "Transactions", "Budget", "Statistics", "Goals"] as const;
 type Tab = typeof tabs[number];
@@ -197,10 +198,11 @@ export function FinanceWorkspace({ repo }: {
         {hidden ? "Show finances" : "Hide balances"}
       </Button>} />
     {hidden ? <Card><p className="text-sm text-muted">Financial details are hidden on this device.</p></Card> : <>
-      <nav aria-label="Finance sections" className="mb-5 flex flex-wrap gap-1 border-b border-line pb-2">
+      <nav aria-label="Finance sections" className="mb-5 flex flex-wrap justify-between border-b border-line pb-2 sm:justify-start sm:gap-1">
         {tabs.map(t => <Button
           key={t}
           size="sm"
+          className="max-sm:min-h-11 max-sm:px-1.5 max-sm:text-xs"
           disabled={busy || !ledger}
           aria-current={tab === t ? "page" : undefined}
           variant={tab === t ? "secondary" : "ghost"}
@@ -224,20 +226,7 @@ export function FinanceWorkspace({ repo }: {
         {tab === "Overview" && <Overview {...controls} ledger={ledger} today={today} open={open} />}
         {tab === "Transactions" && <Transactions key={initialDay} {...controls} ledger={ledger} today={today} initialDay={initialDay} />}
         {tab === "Budget" && <Budgets {...controls} ledger={ledger} today={today} />}
-        {tab === "Statistics" && <><MonthTotals ledger={ledger} today={today} /><Card>
-          <CardHeader title="Recorded days" description="Open a day to see the transactions behind its spending." />
-          <ul>
-            {Array.from(ledger.transactions.reduce((days, t) => days.set(t.day, (days.get(t.day) ?? 0) + (t.kind === "expense" ? t.cents : t.kind === "refund" ? -t.cents : 0)), new Map<string, number>())).map(([day, net]) => <li key={day}>
-              <button
-                className="flex min-h-11 w-full justify-between border-b border-line text-sm"
-                onClick={() => open("Transactions", day)}>
-                <span>{day}</span>
-                <span>{dollars(net)} net spending</span>
-              </button>
-            </li>)}
-          </ul>
-          {!ledger.transactions.length && <p className="text-sm text-muted">Days appear as you record transactions.</p>}
-        </Card></>}
+        {tab === "Statistics" && <FinanceStatistics ledger={ledger} today={today} openDay={day => open("Transactions", day)} />}
         {tab === "Goals" && <Card>
           <CardHeader title="Savings goals" />
           <p className="text-sm text-muted">Planned for Phase 3. You’ll be able to reserve part of an existing balance for each goal and see what remains available.</p>
