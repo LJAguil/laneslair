@@ -5,8 +5,11 @@ import { Eye, EyeOff } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { localToday } from "@/lib/dates";
-import { allocations, budgetUsed, dollars, totals, type Balance, type Budget, type Ledger } from "@/lib/finances/model";
+import { addDays, localToday } from "@/lib/dates";
+import { allocations, budgetUsed, dollars, totals, type Budget, type Ledger } from "@/lib/finances/model";
+import { goalOrder, latestBalances, upcoming } from "@/lib/finances/planning";
+import { ForecastSummary, Planning } from "./planning";
+import { GoalProgress, Goals } from "./goals";
 import type { FinanceRepository } from "@/lib/finances/repository";
 import { BalanceForm, BudgetForm, type Controls, type Save } from "./forms";
 import { Transactions, TransactionLine } from "./transactions";
@@ -15,7 +18,7 @@ import { FinanceStatistics } from "./statistics";
 const tabs = ["Overview", "Transactions", "Budget", "Statistics", "Goals"] as const;
 type Tab = typeof tabs[number];
 function download(ledger: Ledger) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, currency: "USD", ...ledger }, null, 2)], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 2, currency: "USD", ...ledger }, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = "lanes-lair-finances.json";
@@ -92,8 +95,8 @@ function Overview({ ledger, today, open, ...controls }: Controls & {
   today: string;
   open: (t: Tab) => void
 }) {
-  const latest = new Map<string, Balance>();
-  for (const b of ledger.balances) if (b.day <= today && (!latest.has(b.account) || latest.get(b.account)!.day < b.day)) latest.set(b.account, b);
+  const latest = latestBalances(ledger.balances, today);
+  const bills = upcoming(ledger.schedule, today, addDays(today, 30)).filter(event => event.item.kind === "bill");
   const budgets = ledger.budgets.filter(b => b.start_day <= today && today <= b.end_day);
   return <div className="space-y-4">
     <Card className="border-accent/30">
@@ -111,7 +114,28 @@ function Overview({ ledger, today, open, ...controls }: Controls & {
         <BalanceForm {...controls} today={today} />
       </details>
     </Card>
+    {!ledger.planningUnavailable && <Card>
+      <CardHeader title="Runway" action={<Button size="sm" onClick={() => open("Budget")}>Plan spending</Button>} />
+      <ForecastSummary ledger={ledger} today={today} />
+    </Card>}
     <MonthTotals ledger={ledger} today={today} />
+    {!ledger.planningUnavailable && <div className="grid gap-4 lg:grid-cols-2">
+      <Card className="min-w-0">
+        <CardHeader title="Upcoming bills" description="Next 30 days and overdue bills" />
+        {!bills.length && <p className="text-sm text-muted">No bills scheduled in this window.</p>}
+        <ul className="max-h-56 divide-y divide-line overflow-auto">
+          {bills.map(({ item, day }) => <li key={item.id + day} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+            <span className="min-w-0 break-words">{item.name} · {day < today ? "Overdue " : ""}{day}</span>
+            <span>{dollars(item.cents)}</span>
+          </li>)}
+        </ul>
+      </Card>
+      <Card className="min-w-0">
+        <CardHeader title="Savings goals" action={<Button size="sm" onClick={() => open("Goals")}>Manage</Button>} />
+        {!ledger.goals.length && <p className="text-sm text-muted">Reserve part of your balance for a goal.</p>}
+        <div className="space-y-4">{goalOrder(ledger.goals).slice(0, 3).map(goal => <GoalProgress key={goal.id} goal={goal} />)}</div>
+      </Card>
+    </div>}
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader title="Remaining budget" action={<Button size="sm" onClick={() => open("Budget")}>Budgets</Button>} />
@@ -225,15 +249,18 @@ export function FinanceWorkspace({ repo }: {
         </datalist>
         {tab === "Overview" && <Overview {...controls} ledger={ledger} today={today} open={open} />}
         {tab === "Transactions" && <Transactions key={initialDay} {...controls} ledger={ledger} today={today} initialDay={initialDay} />}
-        {tab === "Budget" && <Budgets {...controls} ledger={ledger} today={today} />}
+        {tab === "Budget" && <>
+          {!ledger.planningUnavailable && <Planning {...controls} ledger={ledger} today={today} />}
+          <Budgets {...controls} ledger={ledger} today={today} />
+        </>}
         {tab === "Statistics" && <FinanceStatistics ledger={ledger} today={today} openDay={day => open("Transactions", day)} />}
-        {tab === "Goals" && <Card>
-          <CardHeader title="Savings goals" />
-          <p className="text-sm text-muted">Planned for Phase 3. You’ll be able to reserve part of an existing balance for each goal and see what remains available.</p>
-        </Card>}
+        {tab === "Goals" && (ledger.planningUnavailable
+          ? <Card>Goals and forecasts need the Phase 3 database setup.</Card>
+          : <Goals {...controls} ledger={ledger} today={today} openBudget={() => open("Budget")} />)}
         {tab === "Overview" && <details className="text-sm text-muted">
           <summary className="cursor-pointer">Export finance data</summary>
-          <p className="my-2">Downloads all your finance records, including amounts, notes and import IDs, as a private JSON file.</p>
+          <p className="my-2">Downloads your finance records, including amounts, notes and import IDs, as a private JSON file.
+            {ledger.planningUnavailable && " Planning data is unavailable and excluded."}</p>
           <Button onClick={() => download(ledger)}>Download JSON</Button>
         </details>}
       </fieldset>}

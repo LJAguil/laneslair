@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
-import type { Balance, Budget, Entry, Ledger, Receipt, Rule, Transaction } from "./model";
+import type { Balance, Budget, Entry, Ledger, Receipt, Rule, SavingsGoal, ScheduledItem, SpendingPlan, Transaction } from "./model";
+
+class MissingPlanningSchema extends Error {}
 
 export function financeRepository(userId: string) {
   const client = createClient();
@@ -16,10 +18,26 @@ export function financeRepository(userId: string) {
       let query = client.from("finance_" + table).select(columns).eq("user_id", userId);
       for (const column of order) query = query.order(column);
       const { data, error } = await query.range(start, start + 499);
+      if (error?.code === "PGRST205" && ["goals", "schedule", "plan"].includes(table)) {
+        throw new MissingPlanningSchema();
+      }
       check(error);
       if (!data) throw new Error("Incomplete finance response.");
       result.push(...data as unknown as T[]);
       if (data.length < 500) return result;
+    }
+  }
+  async function loadPlanning() {
+    try {
+      const [goals, schedule, plans] = await Promise.all([
+        rows<SavingsGoal>("goals", "id,name,target_cents,allocated_cents,monthly_cents,target_day,priority", ["priority", "target_day", "id"]),
+        rows<ScheduledItem>("schedule", "id,name,kind,cents,first_day,last_day,frequency,settled_through", ["first_day", "id"]),
+        rows<SpendingPlan>("plan", "end_day,accounts,daily_cents,buffer_cents", ["user_id"]),
+      ]);
+      return { goals, schedule, plan: plans[0] ?? null };
+    } catch (error) {
+      if (!(error instanceof MissingPlanningSchema)) throw error;
+      return { planningUnavailable: true, goals: [], schedule: [], plan: null };
     }
   }
   async function put(table: string, value: object, conflict: string) {
@@ -30,21 +48,31 @@ export function financeRepository(userId: string) {
   return {
     async load(): Promise<Ledger> {
       await verify();
-      const [transactions, rules, budgets, balances, imports] = await Promise.all([
+      const [transactions, rules, budgets, balances, imports, planning] = await Promise.all([
         rows<Transaction>("transactions", "id,day,raw_merchant,merchant,kind,cents,category,splits,notes,email_id", ["day", "id"]),
         rows<Rule>("rules", "match_key,merchant,category", ["match_key"]),
         rows<Budget>("budgets", "id,category,start_day,end_day,limit_cents,cost_type", ["start_day", "id"]),
         rows<Balance>("balances", "account,day,cents,basis", ["account", "day"]),
         rows<Receipt>("imports", "id,completed_at,added,skipped_duplicates", ["completed_at", "id"]),
+        loadPlanning(),
       ]);
       await verify();
       return {
+        ...planning,
         transactions: transactions.reverse(),
         rules,
         budgets: budgets.reverse(),
         balances: balances.reverse(),
         imports: imports.reverse()
       };
+    },
+    saveGoal: (goal: SavingsGoal) => put("goals", goal, "user_id,id"),
+    saveSchedule: (item: ScheduledItem) => put("schedule", item, "user_id,id"),
+    savePlan: (plan: SpendingPlan) => put("plan", plan, "user_id"),
+    async removePlanningItem(table: "goals" | "schedule", id: string) {
+      await verify();
+      const { error } = await client.from("finance_" + table).delete().eq("user_id", userId).eq("id", id);
+      check(error);
     },
     saveTransaction: (t: Transaction) => put("transactions", t, "user_id,id"),
     saveRule: (r: Rule) => put("rules", r, "user_id,match_key"),

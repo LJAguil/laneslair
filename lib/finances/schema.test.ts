@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 
 const a = "10000000-1000-4000-8000-000000000001", b = "20000000-2000-4000-8000-000000000002";
-const tables = ["transactions", "rules", "budgets", "balances", "imports"];
+const tables = ["transactions", "rules", "budgets", "balances", "imports", "goals", "schedule", "plan"];
 const item = {
   day: "2040-01-12",
   raw_merchant: "Example Stall",
@@ -29,6 +29,7 @@ beforeAll(async () => {
     grant usage on schema auth,public to authenticated;
     alter default privileges in schema public grant all on tables to anon,authenticated,service_role;`);
   await db.exec(readFileSync("docs/finances/schema-proposal.sql", "utf8"));
+  await db.exec(readFileSync("docs/finances/planning-proposal.sql", "utf8"));
 }, 30000);
 afterAll(() => db.close());
 beforeEach(async () => {
@@ -51,6 +52,9 @@ it("removes the project's background service role grants on finance data", async
 it("isolates every table across owners, including attempted forgery and reassignment", async () => {
   await identity(a);
   const inserts: Record<string, string> = {
+    goals: "(user_id,name,target_cents,allocated_cents,target_day,priority) values ($1,'Studio',324,12,'2041-01-01',2)",
+    schedule: "(user_id,name,kind,cents,first_day,frequency) values ($1,'Rental','bill',188,'2040-01-01','monthly')",
+    plan: "(user_id,end_day,accounts,daily_cents,buffer_cents) values ($1,'2041-01-01',array['Studio'],301,519)",
     rules: "(user_id,match_key,merchant,category) values ($1,'shop','Shop','Books')",
     budgets: "(user_id,category,start_day,end_day,cost_type) values ($1,'Books','2040-02-01','2040-02-29','variable')",
     balances: "(user_id,account,day,cents,basis) values ($1,'Fictional','2040-02-01',2345,'estimated')",

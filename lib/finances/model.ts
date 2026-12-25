@@ -50,7 +50,39 @@ export interface Receipt {
   skipped_duplicates: number
 }
 
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  target_cents: number;
+  allocated_cents: number;
+  monthly_cents: number;
+  target_day: string;
+  priority: number;
+}
+
+export interface ScheduledItem {
+  id: string;
+  name: string;
+  kind: "bill" | "income";
+  cents: number;
+  first_day: string;
+  last_day: string | null;
+  frequency: "once" | "weekly" | "monthly" | "yearly";
+  settled_through: string | null;
+}
+
+export interface SpendingPlan {
+  end_day: string;
+  accounts: string[];
+  daily_cents: number;
+  buffer_cents: number;
+}
+
 export interface Ledger {
+  planningUnavailable?: boolean;
+  goals: SavingsGoal[];
+  schedule: ScheduledItem[];
+  plan: SpendingPlan | null;
   transactions: Transaction[];
   rules: Rule[];
   budgets: Budget[];

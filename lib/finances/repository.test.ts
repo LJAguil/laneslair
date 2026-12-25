@@ -9,13 +9,15 @@ it("rejects mutations from an old screen after an account switch", async () => {
   const from = vi.fn(), rpc = vi.fn();
   mockClient({ auth: { getUser: async () => ({ data: { user: { id: "other-owner" } }, error: null }) }, from, rpc });
   const repo = financeRepository("first-owner");
+  await expect(repo.savePlan({ accounts: ["Props"], end_day: "2040-01-01", daily_cents: 32, buffer_cents: 55 })).rejects.toThrow(/session/);
+  await expect(repo.removePlanningItem("goals", "fiction")).rejects.toThrow(/session/);
   await expect(repo.saveBalance({ account: "Props", cents: 98, day: "2040-03-02", basis: "confirmed" })).rejects.toThrow(/session/);
   await expect(repo.bulkCategory(["id"], "Art")).rejects.toThrow(/session/);
   await expect(repo.importCSV([])).rejects.toThrow(/session/);
   expect(from).not.toHaveBeenCalled();
   expect(rpc).not.toHaveBeenCalled();
 });
-function fakeRead(ids: string[], failTable?: string) {
+function fakeRead(ids: string[], failTable?: string, code?: string) {
   const pages: {
     table: string;
     start: number
@@ -33,7 +35,7 @@ function fakeRead(ids: string[], failTable?: string) {
         },
         range: async (start: number) => {
           pages.push({ table, start });
-          if (table === failTable) return { error: { message: "fictional error" }, data: null };
+          if (table === failTable) return { error: { code, message: "fictional error" }, data: null };
           const size = table === "finance_transactions" ? (start === 0 ? 500 : 1) : 0;
           return { data: Array.from({ length: size }, (_, i) => ({ id: String(start + i) })), error: null };
         }
@@ -53,5 +55,13 @@ it("discards a read when identity changes or a source fails", async () => {
   fakeRead(["fiction", "other-owner"]);
   await expect(financeRepository("fiction").load()).rejects.toThrow(/session/);
   fakeRead(["fiction"], "finance_balances");
+  await expect(financeRepository("fiction").load()).rejects.toThrow(/connection/);
+});
+it("keeps the previous ledger usable while planning tables await approval", async () => {
+  fakeRead(["fiction", "fiction"], "finance_goals", "PGRST205");
+  const ledger = await financeRepository("fiction").load();
+  expect(ledger.planningUnavailable).toBe(true);
+  expect(ledger.transactions).toHaveLength(501);
+  fakeRead(["fiction"], "finance_goals", "42501");
   await expect(financeRepository("fiction").load()).rejects.toThrow(/connection/);
 });

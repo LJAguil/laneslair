@@ -15,6 +15,7 @@ function purchase(day: string, changes: Partial<Transaction> = {}): Transaction 
 
 const today = "2040-03-08";
 const ledger: Ledger = {
+  goals: [], schedule: [], plan: null,
   rules: [], imports: [], budgets: [],
   balances: [
     { day: "2038-12-01", account: "Test studio", basis: "confirmed", cents: 225 },
