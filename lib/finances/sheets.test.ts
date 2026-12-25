@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { previewCSV } from "./csv";
+import { totals } from "./model";
 import { reviewSheet, type SheetContext } from "./sheets";
 
 const header = ["Date", "Merchant", "Amount", "Category", "Type", "Notes", "Email ID"];
@@ -48,6 +49,44 @@ it("keeps impossible dates, unknown months and malformed years out of the import
   const result = reviewSheet([header, ...invalid.map(date => [date, ...row.slice(1)])], context);
   expect(result.entries).toEqual([]);
   expect(result.issues).toHaveLength(invalid.length);
+});
+it("distinguishes blank from unfamiliar types without guessing from amount signs", () => {
+  const values = [" ", "unfamiliar label", "unfamiliar label"].map((type, i) =>
+    ["Mar 6, 2040", "Studio North", i === 1 ? "-1.01" : "1.01", "", type, "", "demo-" + i]);
+  const result = reviewSheet([header, ...values], context);
+  expect(result.entries).toEqual([]);
+  expect(result.issues).toHaveLength(3);
+  expect(result.issues[0]).toMatch(/Row 2 .*Missing transaction type/);
+  expect(result.issues[1]).toMatch(/Row 3 .*Unknown transaction type/);
+  expect(result.issues.join(" ")).not.toContain("unfamiliar label");
+});
+it("preserves known types, transfers and withdrawals across Sheets and CSV", () => {
+  const labels = ["Expense", "purchase", "Debit", "Refund", "Income", "Internal   Transfer", "Transfer", "Cash withdrawal", "Withdrawal"];
+  const values = labels.map((label, i) => ["3/6/2040", "Studio North", "1.01", "", label, "", "studio-" + i]);
+  const expected = ["expense", "expense", "expense", "refund", "income", "transfer", "transfer", "withdrawal", "withdrawal"];
+  const sheet = reviewSheet([header, ...values], context);
+  expect(sheet.entries.map(entry => entry.kind)).toEqual(expected);
+  const csv = previewCSV([header, ...values].map(fields => fields.join(",")).join("\n"), context.rules, new Set());
+  expect(csv.entries).toEqual(sheet.entries);
+});
+it("counts debit card purchases once and excludes ATM withdrawals from spending", () => {
+  const values = [
+    ["Apr 3, 2040", "Art Shop", "-$4.15", "", "Debit Card Purchase", "", "demo-shop"],
+    ["Apr 3, 2040", "Studio ATM", "$20.00", "", "ATM Withdrawal", "", "demo-atm"],
+  ];
+  const sheet = reviewSheet([header, ...values], context);
+  expect(sheet.issues).toEqual([]);
+  expect(sheet.entries.map(entry => entry.kind)).toEqual(["expense", "withdrawal"]);
+  expect(totals(sheet.entries)).toEqual({ expenses: 415, netSpending: 415, refunds: 0, income: 0 });
+  const csv = previewCSV([header.join(","), ...values.map(([date, ...rest]) =>
+    ['"' + date + '"', ...rest].join(","))].join("\n"), [], new Set());
+  expect(csv.entries).toEqual(sheet.entries);
+  const retry = reviewSheet([header, ...values.map(fields => {
+    const copy = [...fields];
+    copy[4] = copy[4].toLowerCase().replaceAll(" ", "   ");
+    return copy;
+  })], { ...context, transactions: sheet.entries });
+  expect(retry).toMatchObject({ entries: [], duplicates: 2, conflicts: [], issues: [] });
 });
 it("quarantines conflicting rows and identifies incomplete cells by sheet row number", () => {
   const changed = [...row];

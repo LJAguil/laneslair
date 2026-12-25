@@ -61,6 +61,20 @@ function readDay(value: string) {
   return day;
 }
 
+const typeAliases = new Map<string, Kind>([
+  ["cash withdrawal", "withdrawal"],
+  ["atm withdrawal", "withdrawal"],
+  ["purchase", "expense"],
+  ["debit", "expense"],
+  ["debit card purchase", "expense"],
+  ["internal transfer", "transfer"],
+]);
+
+function importKind(label: string) {
+  const type = key(label);
+  return kinds.find(k => k === type) ?? typeAliases.get(type);
+}
+
 export interface Preview {
   entries: Entry[];
   issues: string[];
@@ -95,10 +109,10 @@ export function previewRows(header: string[], rows: string[][], rules: Rule[], k
       if (!raw || raw.length > 240) throw new Error("Merchant is missing or too long.");
       if (notes.length > 4000 || category.length > 80) throw new Error("Notes or category exceeds the field limit.");
       const day = readDay(field("date"));
-      const alias: Record<string, Kind> = { "cash withdrawal": "withdrawal", purchase: "expense", debit: "expense", "internal transfer": "transfer" };
-      const type = key(field("type"));
-      const kind = kinds.find(k => k === type) ?? alias[type];
-      if (!kinds.includes(kind)) throw new Error("Unknown transaction type. Review before importing.");
+      const type = field("type");
+      if (!type.trim()) throw new Error("Missing transaction type. The Type cell is blank.");
+      const kind = importKind(type);
+      if (!kind) throw new Error("Unknown transaction type. Check the label in the Type column.");
       const cents = Math.abs(parseCents(field("amount"), true));
       if (!cents) throw new Error("Amount must be greater than zero.");
       result.entries.push({ ...categorize(raw, category, rules), day, kind, cents, splits: [], notes, email_id });

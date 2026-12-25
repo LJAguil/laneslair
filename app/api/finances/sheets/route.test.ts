@@ -84,13 +84,15 @@ it("uses only Sheets read scope, makes a fixed GET and rechecks a preview before
 
 it("previews a batch of month-name dates without writing any records", async () => {
   const batch = Array.from({ length: 180 }, (_, i) =>
-    ["Dec 9, 2040", ...row.slice(1, 6), "fictional-" + i]);
+    ["Dec 9, 2040", ...row.slice(1, 4), i % 2 ? "ATM Withdrawal" : "Debit Card Purchase", "", "fictional-" + i]);
   source([header, ...batch, ["Feb 30, 2040", ...row.slice(1)]]);
   const response = await POST(request("preview"));
   expect(response.status).toBe(200);
   const preview = await response.json();
   expect(preview.entries).toHaveLength(batch.length);
   expect(preview.entries[0].day).toBe("2040-12-09");
+  expect(preview.entries[0].kind).toBe("expense");
+  expect(preview.entries[1].kind).toBe("withdrawal");
   expect(preview.issues).toHaveLength(1);
   expect(rpc).not.toHaveBeenCalled();
 });
