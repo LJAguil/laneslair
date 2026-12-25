@@ -1,4 +1,4 @@
-import { BookOpen, ChartNoAxesCombined, Compass, Film, FolderKanban, Inbox, KeyRound, LayoutDashboard, ListChecks, Target, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, Compass, Film, FolderKanban, Inbox, KeyRound, LayoutDashboard, ListChecks, Target, Wallet, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -20,6 +20,7 @@ export const navItems: NavItem[] = [
   { href: "/play", label: "Daily Play", shortLabel: "Play", icon: KeyRound },
   { href: "/discover", label: "Discover", shortLabel: "Discover", icon: Compass },
   { href: "/entertainment", label: "Entertainment", shortLabel: "Library", icon: Film },
+  { href: "/finances", label: "Finances", shortLabel: "Finances", icon: Wallet },
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {
