@@ -5,7 +5,8 @@ The owner's 2026-11-29 request replaces the separate sample-heavy Overview with 
 ## What appears
 
 - Daily totals come from saved tasks: outstanding, due today, overdue, and currently completed today. Loading/error values remain unknown instead of zero.
-- Quick capture, focus, optional planning, habit logging, reminders, task radar, evening wrap, shortcuts and layout controls retain their existing behavior.
+- Quick capture, focus, optional planning, habit logging, reminders, task radar, shortcuts and layout controls retain their existing behavior.
+- **Close out the day** summarizes tasks finished on the local day, habit targets met, separate Just track activity and today’s saved journal status. Expand completed work or tomorrow’s deadlines. Timed tasks come first in time order, followed by date-only tasks. A reflection prompt responds to the day using loaded account data. It does not read journal text, call a model, move tasks or create entries.
 - The **Your progress** section brings together active projects, personal goals and the last seven days of task completions and habit targets reached. Missing data is separate from an empty account. No history is manufactured for unlogged days. Weekly counts describe surviving records, not a historical ledger.
 - Progress cards can be hidden through Customize Today. Older layout preferences remain compatible, and the progress anchor remains reachable even when hidden. Statistics and Weekly review remain dedicated deeper views.
 

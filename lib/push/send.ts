@@ -1,6 +1,7 @@
 import { sendNotification } from "web-push";
 import type { PushDevice } from "./types";
 import { safePushEndpoint } from "./validation";
+import { pushPayload, type DeliveryContent } from "./preview";
 
 /** Server imports only. Never return provider errors (they may contain endpoints/keys). */
 export function pushConfiguration() {
@@ -12,13 +13,13 @@ export function pushConfiguration() {
   return { subject, publicKey, privateKey };
 }
 
-export async function sendPush(device: PushDevice, kind: "test" | "task" | "habit", tag: string): Promise<"accepted" | "failed" | "expired"> {
+export async function sendPush(device: PushDevice, kind: "test" | "task" | "habit", tag: string, content?: DeliveryContent): Promise<"accepted" | "failed" | "expired"> {
   const vapidDetails = pushConfiguration();
   safePushEndpoint(device.endpoint);
   if (device.expires_at && Date.parse(device.expires_at) <= Date.now()) return "expired";
   try {
     await sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
-      JSON.stringify({ kind, tag }), { vapidDetails, TTL: 300, urgency: "normal", timeout: 8000 });
+      JSON.stringify(pushPayload(kind, tag, content)), { vapidDetails, TTL: 300, urgency: "normal", timeout: 8000 });
     return "accepted";
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode;

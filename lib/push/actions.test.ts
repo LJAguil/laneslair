@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setDetailedPreviews } from "./actions";
 const mocks=vi.hoisted(()=>({client:vi.fn(),send:vi.fn(),configuration:vi.fn()}));
 vi.mock("@/lib/supabase/server",()=>({createClient:mocks.client}));
 vi.mock("./send",()=>({sendPush:mocks.send,pushConfiguration:mocks.configuration}));
@@ -17,6 +18,17 @@ beforeEach(()=>{
   mocks.client.mockResolvedValue({from,rpc,auth:{getUser}});mocks.send.mockResolvedValue('accepted');
 });
 describe('authenticated push actions',()=>{
+  it('binds an explicit boolean opt-in to this account, installation and endpoint',async()=>{
+    const endpoint="https://web.push.apple.com/test";
+    expect((await setDetailedPreviews(DEVICE,endpoint,"false" as unknown as boolean)).ok).toBe(false);
+    expect(from).not.toHaveBeenCalled();
+    expect((await setDetailedPreviews(DEVICE,endpoint,true)).ok).toBe(true);
+    expect(calls.filter(c=>c.method==="eq").map(c=>c.args)).toEqual([["user_id",USER],["id",DEVICE],["endpoint",endpoint]]);
+    expect(calls[0]).toEqual({table:"push_devices",method:"update",args:[{detailed_previews:true}]});
+    getUser.mockResolvedValue({data:{user:null},error:null});
+    expect((await setDetailedPreviews(DEVICE,endpoint,true)).ok).toBe(false);
+    expect(from).toHaveBeenCalledTimes(1);
+  });
   it('changes only the owned reminder and refuses concurrent changes or unauthenticated requests',async()=>{
     const rule={id:DEVICE,task_id:USER,habit_id:null,enabled:true,local_date:'2026-11-26',local_time:'09:00:00',time_zone:'UTC'};
     replies.push({data:rule,error:null},{data:{...rule,enabled:false},error:null});

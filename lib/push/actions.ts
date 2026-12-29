@@ -32,14 +32,26 @@ export async function loadNotificationSettings(deviceId: string | null) {
     const [prefs, rules, devices] = await Promise.all([
       db.from("notification_preferences").select("paused,time_zone,quiet_start,quiet_end").eq("user_id", userId).maybeSingle(),
       db.from("reminder_rules").select("id,task_id,habit_id,enabled,local_date,local_time,time_zone").eq("user_id", userId),
-      db.from("push_devices").select("id,endpoint,expires_at").eq("user_id", userId).eq("id", deviceId ?? "00000000-0000-4000-8000-000000000000").maybeSingle(),
+      db.from("push_devices").select("id,endpoint,expires_at,detailed_previews").eq("user_id", userId).eq("id", deviceId ?? "00000000-0000-4000-8000-000000000000").maybeSingle(),
     ]);
     databaseError(prefs.error); databaseError(rules.error); databaseError(devices.error);
     return {
       preferences: prefs.data as NotificationPreferences | null,
       rules: (rules.data ?? []) as ReminderRule[],
-      device: devices.data as Pick<PushDevice,"id"|"endpoint"|"expires_at"> | null,
+      device: devices.data as (Pick<PushDevice,"id"|"endpoint"|"expires_at"> & { detailed_previews: boolean }) | null,
     };
+  });
+}
+
+export async function setDetailedPreviews(deviceId: string, endpoint: string, enabled: boolean) {
+  return result(async () => {
+    uuid(deviceId);
+    if (typeof enabled !== "boolean" || typeof endpoint !== "string") throw new Error("Invalid preview preference.");
+    const { db, userId } = await account();
+    const saved = await db.from("push_devices").update({ detailed_previews: enabled })
+      .eq("user_id", userId).eq("id", deviceId).eq("endpoint", endpoint).select("id").single();
+    databaseError(saved.error);
+    return null;
   });
 }
 

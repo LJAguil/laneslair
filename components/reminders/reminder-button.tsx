@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellRing } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useAppActions } from "@/lib/store/app-store";
@@ -14,8 +14,27 @@ import { ReminderFields } from "./reminder-fields";
 export function ReminderButton({kind,id,name,disabled=false}:{kind:ReminderKind;id:string;name:string;disabled?:boolean}) {
   const [open,setOpen]=useState(false);
   const {rule}=useItemReminder(kind,id);
+  const bell = useRef<HTMLButtonElement>(null);
+  // Resolve the opaque link only against the signed-in account's loaded rules.
+  const ruleId = rule?.id;
+  useEffect(() => {
+    if (!ruleId || location.pathname !== `/${kind}s`) return;
+    function reveal() {
+      if (location.hash !== `#reminder-${ruleId}`) return;
+      const row = bell.current?.closest("li");
+      if (!row) return;
+      row.scrollIntoView({ block: "center" });
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+      row.classList.add("rounded-lg", "ring-2", "ring-accent");
+      row.addEventListener("blur", () => row.classList.remove("rounded-lg", "ring-2", "ring-accent"), { once: true });
+    }
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [kind, ruleId]);
   return <>
-    <Button size="icon-sm" variant="ghost" className={rule?.enabled?"text-accent-strong":"text-subtle"} disabled={disabled} onClick={()=>setOpen(true)}
+    <Button ref={bell} size="icon-sm" variant="ghost" className={rule?.enabled?"text-accent-strong":"text-subtle"} disabled={disabled} onClick={()=>setOpen(true)}
       aria-label={`${rule?.enabled?"Edit":"Set"} reminder for “${name}”`} title={rule?.enabled?`Reminder at ${rule.local_time.slice(0,5)} · ${rule.time_zone}`:"Set reminder"}>
       {rule?.enabled?<BellRing className="h-4 w-4" aria-hidden="true" />:<Bell className="h-4 w-4" aria-hidden="true" />}
     </Button>

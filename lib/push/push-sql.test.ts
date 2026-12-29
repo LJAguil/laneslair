@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -15,8 +15,10 @@ beforeAll(async()=>{
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema public,auth to authenticated;
     create table public.projects(id uuid primary key,user_id uuid,status text default 'active');
-    create table public.tasks(id uuid primary key,user_id uuid not null,status text default 'todo',project_id uuid,due_at timestamptz);
-    create table public.habits(id uuid primary key,user_id uuid not null,is_active boolean default true,frequency text default 'daily',target_per_week integer default 7,unique(id,user_id));
+    create table public.tasks(id uuid primary key,user_id uuid not null,status text default 'todo',project_id uuid,due_at timestamptz,
+      title text default 'Homework',due_has_time boolean default false);
+    create table public.habits(id uuid primary key,user_id uuid not null,is_active boolean default true,frequency text default 'daily',target_per_week integer default 7,unique(id,user_id),
+      name text default 'Drink water',tracking_type text default 'quantity',daily_target numeric default 10,unit text default 'glasses');
     create table public.habit_logs(habit_id uuid,user_id uuid,completed_on date,amount numeric,target numeric);
     create table public.notifications(id uuid primary key, user_id uuid, title text, body text not null default '',scheduled_at timestamptz not null,sent_at timestamptz,read_at timestamptz,status text default 'pending',created_at timestamptz default now());
     alter table public.tasks enable row level security; alter table public.habits enable row level security;
@@ -28,6 +30,7 @@ beforeAll(async()=>{
   `);
   await db.exec(readFileSync(new URL('../../database/migrations/20261107_003_push_reminders.sql',import.meta.url),'utf8'));
   await db.exec(readFileSync(new URL('../../database/migrations/20261219_001_habit_track_only.sql',import.meta.url),'utf8'));
+  await db.exec(readFileSync(new URL('../../database/migrations/20261229115059_push_device_previews.sql',import.meta.url),'utf8'));
   await db.query("insert into lair_private.push_worker_config(secret_hash) values(encode(sha256(convert_to($1,'UTF8')),'hex'))",[SECRET]);
 },30000);
 beforeEach(async()=>{
@@ -47,6 +50,58 @@ async function rule(id:string,kind='task'){
 async function claim(secret=SECRET){await db.exec("reset role; set role anon;");return (await db.query<{jobs:{delivery_id:string;id:string;kind:string}[]}>("select public.claim_push_reminders($1) as jobs",[secret])).rows[0].jobs;}
 async function begin(id:string){return(await db.query<{ok:boolean}>('select public.begin_push_delivery($1,$2) as ok',[SECRET,id])).rows[0].ok;}
 async function ready(id:string,at:string){await db.exec('reset role;');return(await db.query<{ok:boolean}>('select lair_private.reminder_ready(r,$2::timestamptz) as ok from public.reminder_rules r where id=$1',[id,at])).rows[0].ok;}
+
+async function preview(id:string,secret=SECRET,key='B'.repeat(87)) {
+  await db.exec("reset role; set role anon;");
+  return (await db.query<{result:unknown}>("select public.begin_push_preview($1,$2,$3) as result",
+    [secret,id,createHash('sha256').update(key).digest('hex')])).rows[0].result;
+}
+describe('per-device preview authorization',()=>{
+  it('keeps generic devices private and permits a single opted-in send after verification',async()=>{
+    const d=await device(), other=await device(), t=await task(), r=await rule(t);
+    await db.query("update public.tasks set due_at=current_date+time '23:59',due_has_time=true where id=$1",[t]);
+    await asUser(OTHER);
+    expect((await db.query("update public.push_devices set detailed_previews=true returning id")).rows).toEqual([]);
+    await asUser(USER);
+    await db.query("update public.push_devices set detailed_previews=true where id=$1",[d]);
+    await expect(db.query("select public.begin_push_preview($1,$2,'')",[SECRET,r])).rejects.toThrow(/permission/);
+    const jobs=await claim();
+    expect(JSON.stringify(jobs)).not.toContain("Homework");
+    const id=jobs.find(j=>j.id===d)!.delivery_id;
+    await expect(preview(id,'wrong')).rejects.toThrow(/Unauthorized/);
+    expect(await preview(jobs.find(j=>j.id===other)!.delivery_id)).toEqual({ruleId:r,preview:null});
+    expect(await preview(id)).toMatchObject({ruleId:r,preview:{kind:'task',name:'Homework',dueTime:'23:59'}});
+    expect(await preview(id)).toBeNull();
+  });
+  it('checks opt-out, subscription rotation, and pause after claiming',async()=>{
+    const ids=await Promise.all([device(),device(),device()]);
+    await rule(await task());
+    await db.query('update public.push_devices set detailed_previews=true');
+    const jobs=await claim(), id=(i:number)=>jobs.find(j=>j.id===ids[i])!.delivery_id;
+    await asUser(USER);
+    await db.query('update public.push_devices set detailed_previews=false where id=$1',[ids[0]]);
+    expect((await db.query("update public.push_devices set p256dh=repeat('C',87) where id=$1 returning detailed_previews",[ids[1]])).rows).toEqual([{detailed_previews:false}]);
+    expect(await preview(id(0))).toMatchObject({preview:null});
+    expect(await preview(id(1))).toBeNull();
+    await asUser(USER);
+    await db.query('update public.notification_preferences set paused=true');
+    expect(await preview(id(2))).toBeNull();
+  });
+  it('omits placeholder noon, uses saved targets and never assigns a goal to a tracker',async()=>{
+    await device();
+    await db.query('update public.push_devices set detailed_previews=true');
+    const t=await rule(await task()), h=await habit(), water=await rule(h,'habit'), tracker=await habit();
+    const track=await rule(tracker,'habit');
+    await db.query('update public.habits set track_only=true where id=$1',[tracker]);
+    await db.exec('reset role');
+    await db.query('insert into public.habit_logs values($1,$2,current_date,5,8)',[h,USER]);
+    const results=[];
+    for(const job of await claim()) results.push(await preview(job.delivery_id));
+    expect(results).toContainEqual({ruleId:t,preview:expect.objectContaining({dueTime:null})});
+    expect(results).toContainEqual({ruleId:water,preview:{kind:'habit',name:'Drink water',mode:'quantity',amount:5,target:8,unit:'glasses'}});
+    expect(results).toContainEqual({ruleId:track,preview:{kind:'habit',name:'Drink water',mode:'track'}});
+  });
+});
 
 describe('push ownership, reminders and delivery receipts (local PostgreSQL)',()=>{
   it('enables default-deny RLS on worker configuration as well as revoking client privileges',async()=>{

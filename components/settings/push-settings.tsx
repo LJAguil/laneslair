@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { applicationKey, deviceId, pushRegistration, pushSupport } from "@/lib/push/browser";
-import { loadNotificationSettings, registerPushDevice, removePushDevice, testPushDevice } from "@/lib/push/actions";
+import { loadNotificationSettings, registerPushDevice, removePushDevice, setDetailedPreviews, testPushDevice } from "@/lib/push/actions";
 import type { DeviceSubscription } from "@/lib/push/types";
 import { ReminderSettings } from "./reminder-settings";
 import { useReminders } from "@/components/reminders/reminder-provider";
@@ -91,7 +91,24 @@ export function PushSettings() {
     {loading && <p role="status" className="text-sm text-muted">Loading notification settings…</p>}
     {support && <p className="text-sm text-muted">{support}</p>}
     {permission === "denied" && <p className="text-sm text-muted">Permission is blocked. Allow notifications in this app’s iPhone or browser settings, then return here.</p>}
-    <p className="text-sm text-muted">{enabled ? "Enabled on this device." : "Not enabled on this device."} Other devices are managed independently. Messages don’t include task or habit titles.</p>
+    <p className="text-sm text-muted">{enabled ? "Enabled on this device." : "Not enabled on this device."} Other devices are managed independently.</p>
+    <div className="rounded-xl border border-line px-3 pb-3">
+      <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+        <input type="checkbox" disabled={busy || !enabled} checked={settings?.device?.detailed_previews === true}
+          aria-describedby="preview-privacy" onChange={event => {
+            const detailed = event.target.checked;
+            if (!subscription || !enabled) return;
+            void run(async () => {
+              const saved = await setDetailedPreviews(deviceId(), subscription.endpoint, detailed);
+              if (!saved.ok) throw new Error(saved.error);
+              await load();
+              setNotice(detailed ? "Detailed previews enabled on this device." : "Future reminders will be generic on this device.");
+            });
+          }} />
+        Detailed previews on this device
+      </label>
+      <p id="preview-privacy" className="text-xs text-muted">Off by default. Turn on to show task titles and deadlines or habit names and progress on your lock screen and paired watch. Test notifications stay generic.</p>
+    </div>
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" disabled={loading || busy || Boolean(support) || permission === "denied" || Boolean(enabled) || !settings} onClick={enable}>Enable notifications</Button>
       <Button disabled={loading || busy || (!subscription && !settings?.device)} onClick={() => void run(async () => {

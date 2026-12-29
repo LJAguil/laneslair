@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { pushConfiguration, sendPush } from "./send";
@@ -24,11 +24,14 @@ export async function deliverReminders() {
   // Bounded parallelism, well within Vercel's function duration for a personal account.
   for (let index = 0; index < jobs.length; index += 10) {
     await Promise.all(jobs.slice(index,index+10).map(async job => {
-      const begin = await db.rpc("begin_push_delivery", { worker_secret: secret, delivery: job.delivery_id });
+      const begin = await db.rpc("begin_push_preview", {
+        worker_secret: secret, delivery: job.delivery_id,
+        key_digest: createHash("sha256").update(job.p256dh).digest("hex"),
+      });
       if (begin.error) throw new Error("Could not verify reminder");
       if (!begin.data) { counts.skipped++; return; }
       let outcome: "accepted" | "failed" | "expired" = "failed";
-      try { outcome = await sendPush(job, job.kind, job.delivery_id); } catch { /* Invalid/unsupported subscription is never fetched. */ }
+      try { outcome = await sendPush(job, job.kind, job.delivery_id, begin.data); } catch { /* Invalid/unsupported subscription is never fetched. */ }
       const finished = await db.rpc("finish_push_delivery", { worker_secret: secret, delivery: job.delivery_id, result: outcome });
       if (finished.error) throw new Error("Could not record delivery result");
       counts[outcome]++;
