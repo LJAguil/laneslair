@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Bookmark, BookmarkCheck, Check, EyeOff, SlidersHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { OptionalJourney } from "@/components/journey/picks";
 import { editionHref, type Brief } from "@/lib/discover/editions";
 import { personalOrder, readingKey, toggleReading, type Reaction, type Reading } from "@/lib/discover/reactions";
 
@@ -67,6 +68,11 @@ export function ReadingProvider({ userId, children }: { userId: string; children
     </p>}
     {children}
   </ReadingContext.Provider>;
+}
+
+export function PrivatePicks() {
+  const reader = useContext(ReadingContext);
+  return <OptionalJourney mode="paper" readings={reader?.rows} />;
 }
 
 export function ReadingList() {

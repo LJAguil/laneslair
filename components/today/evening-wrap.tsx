@@ -10,6 +10,7 @@ import { formatTime } from "@/lib/dates";
 import { dueTomorrow, eveningHabits } from "@/lib/evening";
 import { isOpen } from "@/lib/selectors";
 import { useAppState } from "@/lib/store/app-store";
+import { OptionalJourney } from "@/components/journey/picks";
 
 export function EveningWrap() {
   const { tasks, today, tasksStatus, focus, focusStatus, habits, habitsStatus, journalDates = [], journalIndexStatus } = useAppState();
@@ -69,6 +70,7 @@ export function EveningWrap() {
         </button>}
       </div>
     </>}
+    <OptionalJourney mode="evening" />
     <div className="rounded-xl bg-accent/10 px-4 pt-3 text-sm">
       <p>{message}</p>
       {!written && <p className="mt-2 text-xs text-muted">{journalIndexStatus === "ready" ? "No entry saved today." :

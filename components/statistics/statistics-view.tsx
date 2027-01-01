@@ -15,19 +15,21 @@ import { TaskDataError } from "@/lib/data/tasks";
 import { habitStatistics, journalStatistics, quantityStatistics, statisticsRange, taskStatistics, type HabitStatisticsData, type PeriodDays, type StatisticsRange } from "@/lib/statistics";
 import { useAppState } from "@/lib/store/app-store";
 import { HabitHistoryView } from "./habit-history-view";
+import { JourneyStats } from "@/components/journey/history";
 
 const number=(value:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(value);
 const percent=(value:number)=>`${new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(value)}%`;
 export function StatisticsView(){
-  const [view, setView] = useState<"history" | "overview">("history");
+  const [view, setView] = useState<"history" | "overview" | "journey">("history");
   return <div className="mx-auto max-w-6xl space-y-5">
     <PageHeader title="Statistics" actions={
       <FilterChips label="Statistics view" options={[
         { value: "history", label: "Habit history" },
         { value: "overview", label: "Overview" },
+        { value: "journey", label: "Discoveries" },
       ]} value={view} onChange={setView} />
     } />
-    {view === "history" ? <HabitHistoryView /> : <Overview />}
+    {view === "history" ? <HabitHistoryView /> : view === "journey" ? <JourneyStats /> : <Overview />}
   </div>;
 }
 

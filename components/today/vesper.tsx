@@ -84,6 +84,8 @@ export function Vesper({ today, now, discover }: { today: string; now: number; d
           <div className="mt-3 grid divide-y divide-line text-sm">
             <a href="#focus" onClick={close} className="flex min-h-12 items-center gap-3 hover:text-accent-strong"><Target className="size-4" aria-hidden /> Choose one task to focus on</a>
             <Link href="/discover" onClick={close} className="flex min-h-12 items-center gap-3 hover:text-accent-strong"><Compass className="size-4" aria-hidden /> Browse Discover</Link>
+            <Link href="/journey?view=ideas" onClick={close} className="flex min-h-12 items-center gap-3 hover:text-accent-strong"><Sparkles className="size-4" aria-hidden /> I’m bored · suggest something</Link>
+            <Link href="/journey?log=1" onClick={close} className="flex min-h-12 items-center gap-3 hover:text-accent-strong"><Compass className="size-4" aria-hidden /> Log a discovery</Link>
             <button type="button" onClick={() => setPanel("music")} className="flex min-h-12 items-center gap-3 text-left hover:text-accent-strong"><Music2 className="size-4" aria-hidden /> Make an eight-note melody</button>
           </div>
           <fieldset disabled={!ready} className="mt-5 border-t border-line">

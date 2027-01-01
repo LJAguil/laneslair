@@ -27,7 +27,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = event.notification.data?.url;
-  const safePath = ["/tasks", "/habits", "/settings#notifications"].includes(path) ? path : "/";
+  const safePath = ["/tasks", "/habits", "/settings#notifications", "/journey", "/journey?view=ideas", "/journey?view=recap&previous=1"].includes(path) ? path : "/";
   const url = new URL(safePath, self.location.origin);
   const id = event.notification.data?.ruleId;
   if ((safePath === "/tasks" || safePath === "/habits") && typeof id === "string" && ruleId.test(id)) {

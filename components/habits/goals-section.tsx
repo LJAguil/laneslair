@@ -11,6 +11,7 @@ import type { Goal } from "@/lib/types";
 import { GoalProgress } from "./goal-progress";
 import { GoalFormDialog } from "./goal-form-dialog";
 import { GoalLoadState } from "./goal-load-state";
+import { OptionalJourney } from "@/components/journey/picks";
 
 export function GoalsSection() {
   const { goals, goalsStatus, pendingGoalIds } = useAppState();
@@ -23,6 +24,7 @@ export function GoalsSection() {
   return <Card id="goals" className="scroll-mt-24">
     <CardHeader title="Your goals" description="Milestones that matter to you. Update your progress whenever you make a little headway." icon={<Trophy className="h-5 w-5" />}
       action={<Button size="sm" variant="primary" disabled={goalsStatus !== "ready"} onClick={() => setForm({})}><Plus className="h-4 w-4" aria-hidden="true" />New goal</Button>} />
+    <OptionalJourney mode="goals" />
     <GoalLoadState />
     {goalsStatus === "ready" && <>
       <FilterChips label="Goal status" options={["active", "paused", "completed", "archived"].map(value => ({ value, label: value[0].toUpperCase()+value.slice(1), count: goals.filter(g => (g.status ?? "active") === value).length }))} value={filter} onChange={setFilter} />

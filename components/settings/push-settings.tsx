@@ -107,7 +107,7 @@ export function PushSettings() {
           }} />
         Detailed previews on this device
       </label>
-      <p id="preview-privacy" className="text-xs text-muted">Off by default. Turn on to show task titles and deadlines or habit names and progress on your lock screen and paired watch. Test notifications stay generic.</p>
+      <p id="preview-privacy" className="text-xs text-muted">Off by default. Turn on to show task titles and deadlines or habit names and progress on your lock screen and paired watch. If you also enable Journey alerts, previews can include discovery counts. Test notifications stay generic.</p>
     </div>
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" disabled={loading || busy || Boolean(support) || permission === "denied" || Boolean(enabled) || !settings} onClick={enable}>Enable notifications</Button>

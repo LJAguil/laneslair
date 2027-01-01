@@ -9,7 +9,7 @@ import { safeLink } from "@/lib/discover/presentation";
 import type { DiscoverTitle } from "@/lib/discover/types";
 import { useAppState } from "@/lib/store/app-store";
 import { DiscoverEntertainmentBridge } from "./entertainment-bridge";
-import { ArticleList, ReadingList, ReadingProvider } from "./reader-feedback";
+import { ArticleList, PrivatePicks, ReadingList, ReadingProvider } from "./reader-feedback";
 import "./edition.css";
 
 type Mode = "paper" | "archive" | "browse" | "saved";
@@ -50,6 +50,7 @@ export function EditionPage({ now, archive, issue, onAdd, daily, index = [], off
   if (saved) return <div className="gazette mx-auto max-w-4xl"><EditionNav mode="saved" /><ReadingList /></div>;
   return <div id="paper-top" className="gazette mx-auto max-w-4xl scroll-mt-24">
     <EditionNav mode={archive ? "archive" : "paper"} />
+    {!archive && !issue && <PrivatePicks />}
     {offline && <p role="status" className="mb-4 text-sm text-muted">Daily issues are unavailable right now. The hand-edited editions are still here.</p>}
     {archive ? <>
       <header className="border-y border-line py-6">
